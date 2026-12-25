@@ -2,6 +2,8 @@
 // A part is [geometry, colour or [bottom, top], position, rotation, scale, glow].
 import * as THREE from 'three';
 import { lit } from './gfx.js';
+import { LEAN } from './look.js';
+const few = (n, k = 0.62, least = 5) => (LEAN ? Math.min(n, Math.max(least, Math.round(n * k))) : n);      // a phone gets the same shapes from fewer triangles
 const V = (...a) => new THREE.Vector3(...a), TAU = Math.PI * 2;
 export const bake = (parts, shade = 0.55) => {
   const pos = [], nor = [], col = [], glo = [], a = new THREE.Color(), b = new THREE.Color(), c = new THREE.Color(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -30,12 +32,12 @@ const rbox = (w, h, d, r = 0.08, n = 2) => {        // a box whose corners are r
   const bend = (x, k) => { const t = x / H[k], u = Math.sign(t) * (Math.abs(t) > 0.999 ? H[k] : Math.abs(t) < 0.001 ? 0 : H[k] - R + R * ((Math.abs(t) * n - 1) / Math.max(1, n - 1))); return u; };
   for (let i = 0; i < P.count; i++) { v.set(bend(P.getX(i), 0), bend(P.getY(i), 1), bend(P.getZ(i), 2)); i3.set(...[v.x, v.y, v.z].map((x, k) => Math.max(-H[k] + R, Math.min(H[k] - R, x)))); const d3 = v.clone().sub(i3); if (d3.lengthSq() < 1e-9) d3.set(N.getX(i), N.getY(i), N.getZ(i)); d3.normalize(); N.setXYZ(i, d3.x, d3.y, d3.z); P.setXYZ(i, i3.x + d3.x * R, i3.y + d3.y * R, i3.z + d3.z * R); } return g;
 };
-const ball = (r, n = 18) => new THREE.SphereGeometry(r, n, Math.ceil(n * 0.7)), cap = (r, h, n = 10) => new THREE.CapsuleGeometry(r, h, 5, n), cyl = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n), ringG = (r, t, n = 28, arc = TAU) => new THREE.TorusGeometry(r, t, 8, n, arc);
-const lathe = (list, n = 28, soft = true, pts = list[0][1] > list.at(-1)[1] ? list.slice().reverse() : list) => new THREE.LatheGeometry(soft ? new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getPoints(pts.length * 4) : pts.map((p) => new THREE.Vector2(...p)), n);
-const tube = (pts, r, n = 14, k = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), n, r, k);
+const ball = (r, n = 18) => new THREE.SphereGeometry(r, few(n), Math.ceil(few(n) * 0.7)), cap = (r, h, n = 10) => new THREE.CapsuleGeometry(r, h, LEAN ? 2 : 5, few(n)), cyl = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, few(n, 0.8)), ringG = (r, t, n = 28, arc = TAU) => new THREE.TorusGeometry(r, t, few(8), few(n, 0.75), arc);
+const lathe = (list, n = 28, soft = true, pts = list[0][1] > list.at(-1)[1] ? list.slice().reverse() : list) => new THREE.LatheGeometry(soft ? new THREE.SplineCurve(pts.map((p) => new THREE.Vector2(...p))).getPoints(pts.length * (LEAN ? 2 : 4)) : pts.map((p) => new THREE.Vector2(...p)), few(n, 0.8));
+const tube = (pts, r, n = 14, k = 7) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => V(...p))), few(n, 0.7), r, few(k));
 const hash = (x, y, z) => { const s = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719) * 43758.5453; return s - Math.floor(s); };
 const noise = (x, y, z) => { const i = [x, y, z].map(Math.floor), f = [x - i[0], y - i[1], z - i[2]].map((t) => t * t * (3 - 2 * t)); let o = 0; for (let k = 0; k < 8; k++) { const c = [k & 1, (k >> 1) & 1, k >> 2]; o += hash(i[0] + c[0], i[1] + c[1], i[2] + c[2]) * c.reduce((w, b, j) => w * (b ? f[j] : 1 - f[j]), 1); } return o; };
-const lump = (r, amp, freq, seed = 0, d = 28) => { const g = new THREE.SphereGeometry(r, d, Math.ceil(d * 0.7)), P = g.attributes.position, v = V(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const k = 1 + amp * (noise(v.x / r * freq + seed + 9, v.y / r * freq + 9, v.z / r * freq + 9) * 2 - 1); P.setXYZ(i, v.x * k, v.y * k, v.z * k); } g.computeVertexNormals(); return g; };
+const lump = (r, amp, freq, seed = 0, d = 28) => { const g = new THREE.SphereGeometry(r, few(d), Math.ceil(few(d) * 0.7)), P = g.attributes.position, v = V(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const k = 1 + amp * (noise(v.x / r * freq + seed + 9, v.y / r * freq + 9, v.z / r * freq + 9) * 2 - 1); P.setXYZ(i, v.x * k, v.y * k, v.z * k); } g.computeVertexNormals(); return g; };
 const stone = (r, seed, detail = 2) => { const g = new THREE.IcosahedronGeometry(r, detail), P = g.attributes.position, v = V(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i); const n = 0.8 + 0.42 * noise(v.x / r * 1.3 + seed, v.y / r * 1.3 + 7, v.z / r * 1.3 + 3); P.setXYZ(i, v.x * n, Math.max(-r * 0.3, v.y * n * 0.82), v.z * n); } g.computeVertexNormals(); return g; };
 const around = (n, fn, off = 0) => Array.from({ length: n }, (_, i) => fn(i / n * TAU + off, i)).flat();
 const CREAM = 0xfbeeda, CORAL = 0xe4503c, BRASS = [0xa8681c, 0xf3bf55], SLATE = [0x2c4354, 0x54758a], WOOD = [0x6b3f27, 0xa8693f], STONE = [0x7d7a76, 0xb9b1a4], AMBER = 0xffa51f;

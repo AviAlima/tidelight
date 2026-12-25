@@ -3,6 +3,8 @@ import * as THREE from 'three';
 export const U = { uTime: { value: 0 }, uDark: { value: 0 }, uBeam: { value: new THREE.Vector2(1, 0) }, uRim: { value: new THREE.Color(0.5, 0.45, 0.35) }, uFlash: { value: 0 }, uGold: { value: 0 }, uPool: { value: null }, uFlick: { value: 1 } };
 export const BEAM = `
 float beamAt(vec3 w){ float d=length(w.xz); float a=abs(dot(w.xz/max(d,.01),uBeam)); return (smoothstep(.955,.995,a)*smoothstep(2.2,5.,d)*(1.-smoothstep(16.,40.,d))*1.15+uFlash*.9)*uDark; }`;
+const made = []; let rich = true;                  // rich: fine surface detail; without it the same shapes and light cost a phone far less
+export const setRich = (on) => { rich = on; for (const m of made) m.needsUpdate = true; };
 const WIND = 'float sway=position.y*position.y; vec4 root=instanceMatrix*vec4(0.,0.,0.,1.); transformed.x+=sway*(.55*sin(uTime*1.7+root.x*.35+root.z*.2)+.25*sin(uTime*3.9+root.z*1.3)); transformed.z+=sway*.25*sin(uTime*2.3+root.x);';
 const FLAP = { bird: 'float ph=instanceMatrix[3].x*.6; transformed.y+=pow(abs(position.x),1.25)*(.15+.42*sin(uTime*6.+ph)*smoothstep(-.35,.3,sin(uTime*.7+float(gl_InstanceID)*2.)));', moth: 'float w=abs(cos(uTime*13.+float(gl_InstanceID)*1.7)); transformed.y+=abs(position.x)*(1.-w)*1.3; transformed.x*=.25+.75*w;' };
 const DETAIL = `
@@ -19,9 +21,9 @@ export const lit = (options = {}, kind = '') => {
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow=glow; vP=position;${kind === 'grass' ? WIND : FLAP[kind] || ''}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vGlow; varying vec3 vW,vP; uniform float uTime,uDark,uFlash; uniform vec2 uBeam; uniform vec3 uRim; uniform sampler2D uPool; uniform float uFlick;${BEAM}${DETAIL}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${kind === '' ? GRAIN : ''}${kind === 'grass' ? 'diffuseColor.rgb*=mix(.55,1.06,smoothstep(0.,.32,vW.y))*(1.+.3*smoothstep(.55,.85,n2(vW.xz*.17+vec2(-uTime*.6,-uTime*.22))));' : ''}${kind === 'ground' ? 'diffuseColor.rgb*=.82+.2*n2(vW.xz*7.)+.12*n2(vW.xz*19.); float wash=.5+.5*sin(uTime*.62+n2(vW.xz*.22)*7.); float wet=smoothstep(-.14-.2*(1.-wash),-.34-.2*(1.-wash),vW.y+.05*n2(vW.xz*1.6)); diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.6,.62),wet); float sand=smoothstep(-.02,-.12,vW.y); diffuseColor.rgb*=1.+sand*(1.-wet)*.07*sin(vW.x*3.1+vW.z*5.3+4.*n2(vW.xz*.5));' : ''}${kind === 'ground' || kind === 'grass' ? 'diffuseColor.rgb*=mix(1.,.66,smoothstep(.5,.72,n2(vW.xz*.11+vec2(uTime*.05,uTime*.02)))*(1.-uDark));' : ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${kind === '' && rich ? GRAIN : ''}${kind === 'grass' ? 'diffuseColor.rgb*=mix(.55,1.06,smoothstep(0.,.32,vW.y))*(1.+.3*smoothstep(.55,.85,n2(vW.xz*.17+vec2(-uTime*.6,-uTime*.22))));' : ''}${kind === 'ground' ? 'diffuseColor.rgb*=.82+.2*n2(vW.xz*7.)+.12*n2(vW.xz*19.); float wash=.5+.5*sin(uTime*.62+n2(vW.xz*.22)*7.); float wet=smoothstep(-.14-.2*(1.-wash),-.34-.2*(1.-wash),vW.y+.05*n2(vW.xz*1.6)); diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.6,.62),wet); float sand=smoothstep(-.02,-.12,vW.y); diffuseColor.rgb*=1.+sand*(1.-wet)*.07*sin(vW.x*3.1+vW.z*5.3+4.*n2(vW.xz*.5));' : ''}${kind === 'ground' || kind === 'grass' ? 'diffuseColor.rgb*=mix(1.,.66,smoothstep(.5,.72,n2(vW.xz*.11+vec2(uTime*.05,uTime*.02)))*(1.-uDark));' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${kind === 'ground' ? '\nroughnessFactor=mix(roughnessFactor,.22,wet*.85);' : ''}`)
-      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${kind === 'grass' ? '\nnormal=normalize(vNormal);' : kind === 'ground' ? RELIEF : kind === '' ? BUMP : ''}`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${kind === 'grass' ? '\nnormal=normalize(vNormal);' : !rich ? '' : kind === 'ground' ? RELIEF : kind === '' ? BUMP : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);
         totalEmissiveRadiance+=uRim*fr*(diffuseColor.rgb*.8+.12)*${kind === 'ground' || kind === 'grass' ? '0.' : kind === 'mist' ? '2.6' : '1.'};
@@ -29,7 +31,7 @@ export const lit = (options = {}, kind = '') => {
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.78,.42)*beamAt(vW)*${kind === 'ground' || kind === 'grass' ? '.85' : '.8'};
         totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uPool,vW.xz/64.+.5).rgb*exp(-max(vW.y-.6,0.)*.5)*uDark*uFlick*${kind === 'ground' || kind === 'grass' ? '1.15' : '.7'};`);
   };
-  m.customProgramCacheKey = () => 'tide' + kind; return m;
+  m.customProgramCacheKey = () => 'tide' + kind + rich; made.push(m); return m;
 };
 export const environment = (renderer) => {
   const s = new THREE.Scene(), g = new THREE.SphereGeometry(20, 32, 16), c = [], p = g.attributes.position, top = new THREE.Color(0x8fc9ea), mid = new THREE.Color(0xfff0d2), low = new THREE.Color(0x3f6d62), k = new THREE.Color();
@@ -60,6 +62,7 @@ export class Post {
       }`, { t: { value: null }, a: { value: null }, b: { value: null }, uDark: U.uDark, uGold: U.uGold }, { toneMapped: true });
     this.quad = new THREE.Mesh(tri, this.mix); this.quad.frustumCulled = false; this.scene = new THREE.Scene(); this.scene.add(this.quad); this.cam = new THREE.Camera();
   }
+  samples(n) { if (this.main.samples !== n) { this.main.samples = n; this.main.dispose(); } }
   size(w, h) { this.main.setSize(w, h); const s = (t, k) => t.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0)); s(this.a, 4); s(this.b, 4); s(this.c, 12); s(this.d, 12); }
   go(mat, src, dst, x, y) { mat.uniforms.t.value = src.texture; mat.uniforms.px.value.set(x / src.width, y / src.height); this.quad.material = mat; this.r.setRenderTarget(dst); this.r.render(this.scene, this.cam); }
   render(scene, camera) {

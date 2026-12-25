@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { Sim, Bot, PATHS, KINDS, FOES, PERKS, EVENTS, DEBUT, LAST_WAVE, LIVES } from './sim.js';
 import * as model from './models.js';
 import * as audio from './audio.js';
-import { Post, environment, lit, halo, blob, U } from './gfx.js';
+import { Post, environment, lit, halo, blob, setRich, U } from './gfx.js';
+import { normal } from './look.js';
 import { World } from './world.js';
 import { Fx } from './fx.js';
 import { svg, image } from './icons.js';
@@ -46,19 +47,19 @@ const barMat = [new THREE.SpriteMaterial({ color: 0x0b2230 }), new THREE.SpriteM
 const plotGeo = model.bake(model.plot()); let gold = 0, work = 0, stride = 0;
 const pics = Object.fromEntries(['gem', ...Object.keys(KINDS)].map((k) => [k, image(k)]));
 const labels = new Set(), label = () => {
-  const c = document.createElement('canvas'); c.width = 384; c.height = 192; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, toneMapped: false, fog: false })); s.scale.set(3.3, 1.65, 1); s.renderOrder = 5; s.key = ''; labels.add(s);
+  const c = document.createElement('canvas'); c.width = 384; c.height = 192; $('labels').append(c);      // a page element, so the words stay sharp whatever resolution the scene is drawn at
+  const s = new THREE.Object3D(); s.key = ''; s.el = c; labels.add(s);
   s.draw = (title, cost, ready, kind) => {
     const key = title + cost + ready + kind + (pics[kind].complete && pics.gem.complete); if (s.key === key) return; s.key = key; const g = c.getContext('2d'), F = 'Rubik, Heebo, "Arial Hebrew", system-ui, sans-serif'; g.clearRect(0, 0, 384, 192); g.textAlign = 'center'; g.direction = 'rtl'; g.lineJoin = 'round';
     g.font = `800 40px ${F}`; g.lineWidth = 11; g.strokeStyle = '#0a2433'; g.strokeText(title, 192, 46); g.fillStyle = '#fff'; g.fillText(title, 192, 46);
     g.font = `900 52px ${F}`; const w = g.measureText(cost).width + 178, x = 192 - w / 2; g.fillStyle = '#061822'; g.beginPath(); g.roundRect(x, 72, w, 98, 49); g.fill(); g.fillStyle = ready ? '#a85a08' : '#1d3d50'; g.beginPath(); g.roundRect(x + 6, 76, w - 12, 86, 43); g.fill(); g.fillStyle = ready ? '#ffc23d' : '#35586c'; g.beginPath(); g.roundRect(x + 6, 76, w - 12, 78, 39); g.fill();
-    g.fillStyle = '#0b2635'; g.beginPath(); g.arc(x + w - 46, 115, 38, 0, 7); g.fill(); if (pics[kind].complete) g.drawImage(pics[kind], x + w - 74, 87, 56, 56); g.fillStyle = ready ? '#3a2002' : '#dcebf2'; g.fillText(cost, 192 - 20, 134); if (pics.gem.complete) g.drawImage(pics.gem, x + 20, 96, 38, 38); tex.needsUpdate = true;
+    g.fillStyle = '#0b2635'; g.beginPath(); g.arc(x + w - 46, 115, 38, 0, 7); g.fill(); if (pics[kind].complete) g.drawImage(pics[kind], x + w - 74, 87, 56, 56); g.fillStyle = ready ? '#3a2002' : '#dcebf2'; g.fillText(cost, 192 - 20, 134); if (pics.gem.complete) g.drawImage(pics.gem, x + 20, 96, 38, 38);
   }; return s;
 };
 document.fonts?.load('800 42px Rubik', 'אב').then(() => { for (const l of labels) l.key = ''; }).catch(() => {});
 let sites = [];
 const makeSites = () => {
-  for (const s of sites) scene.remove(s.group, s.beam);
+  for (const s of sites) { scene.remove(s.group, s.beam); s.text.el.remove(); labels.delete(s.text); }
   sites = sim.sites.map((site) => {
     const group = new THREE.Group(); group.position.set(site.x, 0, site.z);
     const pad = new THREE.Mesh(new THREE.CircleGeometry(1.15, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1cf, transparent: true, opacity: 0.2, depthWrite: false })); pad.position.y = 0.07;
@@ -175,7 +176,21 @@ audio.setMuted(save.muted); $('mute').classList.toggle('off', save.muted); $('be
 const sync = (map, list, make, update) => { const live = new Set(); for (const o of list) { live.add(o.id); let m = map.get(o.id); if (!m) { m = make(o); map.set(o.id, m); scene.add(m); } update(m, o); } for (const [id, m] of map) if (!live.has(id)) { scene.remove(m); map.delete(id); } };
 const set = (id, text, e = $(id)) => { if (e.textContent !== text) e.textContent = text; };
 const resize = () => { renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false); post.size(innerWidth * ratio | 0, innerHeight * ratio | 0); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 50 : 38; camera.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
-let slow = 0; const pace = (ms) => { slow = slow * 0.97 + (ms > 25 ? 0.03 : 0); if (slow > 0.6 && clock > 3) { slow = 0; if (ratio > 1.1) { ratio = Math.max(1, ratio * 0.78); resize(); } else post.on = false; } };      // slower phones get fewer pixels, then no bloom
+// Two looks: smooth (a phone's default) draws less detail, max draws everything. Either way the picture stays sharp.
+const LOOKS = { smooth: { name: 'חלק', lush: 0.3, shadow: 1024, samples: 2 }, max: { name: 'מקסימום', lush: 1, shadow: 2048, samples: 4 } };
+const SHARP = Math.min(devicePixelRatio || 1, 2), LEAST = Math.min(SHARP, 1.6); let meter = null;
+const look = () => {
+  const k = LOOKS[save.look] ? save.look : normal, q = LOOKS[k]; ratio = SHARP; setRich(k === 'max'); world.thin(q.lush); post.samples(q.samples);
+  renderer.shadowMap.autoUpdate = k === 'max'; renderer.shadowMap.needsUpdate = true; world.trim(k !== 'max'); renderer.shadowMap.type = k === 'max' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; sun.shadow.mapSize.set(q.shadow, q.shadow); sun.shadow.map?.dispose(); sun.shadow.map = null;
+  scene.traverse((o) => { for (const m of [o.material].flat()) if (m) m.needsUpdate = true; }); meter = { n: 0, ms: 0, was: 0, tries: 0 }; resize();
+  for (const b of document.querySelectorAll('.look')) b.innerHTML = `גרפיקה: <b>${q.name}</b>`;
+}; look();
+for (const b of document.querySelectorAll('.look')) b.addEventListener('click', () => { save.look = (LOOKS[save.look] ? save.look : normal) === 'max' ? 'smooth' : 'max'; store(); look(); });
+const pace = (ms) => {                             // a slow device gets slightly fewer pixels, but only while that really helps: a phone saving battery is held at 30 frames whatever we draw
+  if (!playing() || clock < 3 || ms > 200 || !meter || meter.tries > 1) return; meter.ms += ms; if (++meter.n < 120) return; const mean = meter.ms / meter.n; meter.n = meter.ms = 0;
+  if (meter.was) { if (mean > meter.was * 0.9) { ratio = meter.from; meter.tries = 9; resize(); } meter.was = 0; return; }
+  if (mean > 22 && ratio > LEAST) { meter.was = mean; meter.from = ratio; meter.tries++; ratio = Math.max(LEAST, ratio * 0.89); resize(); }
+};
 const DAYLIGHT = new THREE.Color(0xffe6b8), SUNSET = new THREE.Color(0xff8440), MOONLIGHT = new THREE.Color(0x6f9bff), RIMS = [new THREE.Color(0.5, 0.42, 0.28), new THREE.Color(0.28, 0.5, 0.85)];
 
 const project = new THREE.Vector3(), marks = PATHS.map(() => { const e = document.createElement('div'); e.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2 22 20 12 15 2 20z"/></svg><b></b>'; $('marks').append(e); return e; });
@@ -228,7 +243,7 @@ const draw = (dt) => {
     }
     if (v.body) { const out = s.off > 0; v.body.traverse((o) => { if (o.isMesh) o.material = out ? dousedMat : model.solid; }); if (out && Math.random() < dt * 12) fx.puffs.add({ x: s.x, y: 1.6, z: s.z, vy: 1.2, drag: 0.5, c: [0.13, 0.12, 0.22], s: 1.1, grow: 1.6, a: 0.6, life: 1.1 }); }
     const near = Math.hypot(h.x - s.x, h.z - s.z) < 3.6, poor = sim.amber < cost - s.paid; v.pad.visible = v.edge.visible = near && cost > 0; v.fill.visible = s.paid > 0; if (cost) v.fill.scale.setScalar(Math.max(0.01, Math.sqrt(s.paid / cost)));
-    v.text.visible = cost > 0 && (!s.level || (near && !film)); v.text.position.y = s.level ? 4.4 : film ? 2 : 1.5; v.text.scale.set(film ? 1.9 : 3.3, film ? 0.95 : 1.65, 1); if (v.text.visible) v.text.draw(s.level ? `${KINDS[s.kind].name} · ${s.level + 1}` : KINDS[s.kind].name, String(cost - s.paid), !poor, s.kind);
+    v.text.visible = cost > 0 && (!s.level || (near && !film)); v.text.position.y = s.level ? 4.4 : film ? 2 : 1.5;  if (v.text.visible) v.text.draw(s.level ? `${KINDS[s.kind].name} · ${s.level + 1}` : KINDS[s.kind].name, String(cost - s.paid), !poor, s.kind);
     v.beam.visible = !!s.target && s.target.hp > 0 && !(s.off > 0); if (v.beam.visible) { const lv = Math.min(s.level, 5), y = 2.3 + Math.min(s.level, 3) * 0.28; v.beam.position.set(s.x, y, s.z); v.beam.lookAt(s.target.x, 0.8 * (FOES[s.target.kind].r + 0.4), s.target.z); const w = (0.6 + lv * 0.4) * (0.85 + 0.25 * Math.sin(clock * 40)); v.beam.scale.set(w, w, Math.hypot(s.target.x - s.x, y - 0.8, s.target.z - s.z)); }
   }
   shake = Math.max(0, shake - dt); kick = Math.max(0, kick - dt * 2.6); { const f = (tallNow() ? 50 : 38) - kick * kick * 3.5; if (Math.abs(f - camera.fov) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } } const q = calm ? 0 : shake * 0.7, tall = camera.aspect < 1, title = document.body.dataset.screen === 'title', lookX = title ? 0 : h.x * 0.75, fz = title ? 0 : h.z * 0.8;
@@ -244,13 +259,18 @@ const draw = (dt) => {
   const omen = day && sim.event && !sim.choices; $('omen').classList.toggle('on', !!omen); if (omen && $('omen').dataset.k !== sim.event) { const o = $('omen'), k = sim.event; o.dataset.k = k; audio.play('omen'); o.children[0].innerHTML = svg(k); o.querySelector('b').textContent = `הלילה: ${EVENTS[k].name}`; o.querySelector('small').textContent = EVENTS[k].text; }
   const by = sites.filter((v) => v.group.visible && (day || !v.site.level) && Math.hypot(h.x - v.site.x, h.z - v.site.z) < 2.5).sort((a, b) => Math.hypot(h.x - a.site.x, h.z - a.site.z) - Math.hypot(h.x - b.site.x, h.z - b.site.z))[0]?.site.kind;      // beside a building the hint says what it is for
   set('hint', by ? `${KINDS[by].name}: ${KINDS[by].text}` : sim.wave > 2 ? (sim.phase === 'night' && sim.clock < 9 && DEBUT[sim.wave]?.[1]) || '' : !built ? (sim.paying ? 'עומדים במקום והענבר נשפך פנימה' : 'גשו לעיגול של העדשה ועמדו בו כדי לבנות') : sim.phase === 'night' && sim.drops.length ? 'אספו את הענבר שהיצורים משאירים' : sim.phase === 'night' && sim.flash === 0 && sim.foes.length > 5 ? 'צפוף? ההבזק פוגע בכולם' : '');
+  camera.updateMatrixWorld(); for (const v of sites) {
+    const e = v.text.el; let on = v.group.visible && v.text.visible; if (on) { v.text.getWorldPosition(project); const far = -tmpV.copy(project).applyMatrix4(camera.matrixWorldInverse).z; project.project(camera); on = far > 1 && Math.abs(project.x) < 1.4 && Math.abs(project.y) < 1.2; if (on) { const wide = (film ? 1.9 : 3.3) * innerHeight / (2 * far * Math.tan(camera.fov * Math.PI / 360)); e.style.transform = `translate(${(project.x + 1) * innerWidth / 2 - 192}px,${(1 - project.y) * innerHeight / 2 - 96}px) scale(${wide / 384})`; } }
+    if (v.shown !== on) { v.shown = on; e.style.display = on ? 'block' : 'none'; }
+  }
+  if (!renderer.shadowMap.autoUpdate && (odd = !odd)) renderer.shadowMap.needsUpdate = true;      // smooth: shadows every other frame
   post.render(scene, camera);
 };
-let then = performance.now(), left = 0; const STEP = 1 / 60;
+let odd = false, then = performance.now(), left = 0; const STEP = 1 / 60;
 for (const e of document.querySelectorAll('[data-icon]')) e.innerHTML = svg(e.dataset.icon);
 const advance = (real) => {
   if (film) film.step(real); const live = playing() || film;
   let dt = real; if (live) { if (freeze > 0) { freeze -= real; dt = 0.0001; } else if (slowmo > 0) { slowmo -= real; dt = real * 0.35; } } if (live) { left += dt; while (left >= STEP) { left -= STEP; sim.step(STEP, input()); for (const e of sim.events) handle(e); sim.events.length = 0; } } draw(live || document.body.dataset.screen === 'title' ? dt : 0.0001); };
 reset();
-if (params.has('test')) window.tidelight = { advance, renderer, scene, camera, post, begin, watch, get film() { return film; }, get sim() { return sim; }, sites: () => sites }; // stepped by hand from tests
+if (params.has('test')) window.tidelight = { advance, renderer, scene, camera, post, begin, watch, pace, get ratio() { return ratio; }, get film() { return film; }, get sim() { return sim; }, sites: () => sites }; // stepped by hand from tests
 else renderer.setAnimationLoop((now) => { const dt = clamp((now - then) / 1000, 0, 0.1); pace(now - then); then = now; advance(dt); });

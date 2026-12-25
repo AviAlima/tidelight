@@ -22,6 +22,8 @@ Collect the amber they drop, stand still beside a circle to build there (walk aw
 
 A short film opens every game started from the title screen (`js/intro.js`) and can be skipped; it runs the real rules with a scripted keeper.
 
+Two looks, switched from the title and pause screens: *smooth* (the default on touch screens: less grass, no fine surface grain, smaller shadows) and *maximum*. The scene never drops below 1.6 pixels per point, and building labels are page elements so they stay sharp.
+
 ## Controls
 
 Arrows or `WASD` to move, `Space` flash, `Enter` start the night, `P` pause, `M` mute. On a phone, drag anywhere.

@@ -26,8 +26,10 @@ export class World {
   setOpen(n) {
     if (this.open === n) return; this.open = n; const P = this.geo.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, this.height(P.getX(i), P.getZ(i))); P.needsUpdate = true; this.geo.computeVertexNormals();
     for (let j = 0; j < 256; j++) for (let i = 0; i < 256; i++) { const k = (j * 256 + i) * 4; this.heights[k] = clamp((this.height((i + 0.5) / 256 * SIZE - SIZE / 2, (j + 0.5) / 256 * SIZE - SIZE / 2) + 2.2) / 2.4, 0, 1) * 255; this.heights[k + 3] = 255; } this.htex.needsUpdate = true;
-    this.paint(); this.grass.count = this.sow(this.grass, 1); this.flowers.count = this.sow(this.flowers, 2); this.bushes.count = this.sow(this.bushes, 3);
+    this.paint(); this.tufts = this.sow(this.grass, 1); this.thin(); this.flowers.count = this.sow(this.flowers, 2); this.bushes.count = this.sow(this.bushes, 3);
   }
+  trim(on) { for (const m of this.small ??= this.scene.children.filter((o) => o.isInstancedMesh && o.castShadow && o !== this.bushes)) m.castShadow = !on; }      // little things cast no shadow in the smooth look
+  thin(k = this.lush ?? 1) { this.lush = k; this.grass.count = this.tufts * k | 0; }
   paint() {
     const g = this.canvas.getContext('2d'), K = 2048 / SIZE; let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#ecc98e'; g.fillRect(0, 0, 2048, 2048); g.setTransform(K, 0, 0, K, 1024, 1024);
