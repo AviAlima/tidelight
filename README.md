@@ -20,7 +20,7 @@ Collect the amber they drop, stand still beside a circle to build there (walk aw
 - **Strikes:** when the light goes out the same night starts again, with everything built still standing. Three strikes end the game; three more can be taken once. Records are kept apart: without a strike, with strikes, and with the extra three.
 - **Flash:** the lighthouse itself hits everything on the island, then recharges.
 
-A short film explains the game on the first visit (`js/intro.js`); it runs the real rules with a scripted keeper and can be replayed from the title screen.
+A short film opens every game started from the title screen (`js/intro.js`) and can be skipped; it runs the real rules with a scripted keeper.
 
 ## Controls
 

@@ -10,7 +10,7 @@ import { Intro, BEATS } from './intro.js';
 
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const params = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KEY = 'tidelight-v1'; let save = { best: 0, helped: 0, helpedFalls: 0, extra: 0, extraFalls: 0, muted: false, intro: false };      // best: without a single strike; helped: with strikes; extra: also took the three more
+const KEY = 'tidelight-v1'; let save = { best: 0, helped: 0, helpedFalls: 0, extra: 0, extraFalls: 0, muted: false };      // best: without a single strike; helped: with strikes; extra: also took the three more
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private mode */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
@@ -80,7 +80,7 @@ const COLORS = { wisp: 0x9fd8dc, skitter: 0xf0a6d8, hulk: 0x4c7f86, diver: 0xe8a
 const banner = (text) => { $('banner').textContent = text; $('banner').classList.add('on'); clearTimeout(bannerTimer); bannerTimer = setTimeout(() => $('banner').classList.remove('on'), 2300); };
 const show = (s) => { document.body.dataset.screen = s; };
 const reset = () => { sim = new Sim(); bot = params.has('bot') ? new Bot(sim) : null; for (const g of ghosts) scene.remove(g.m); ghosts = []; for (const map of [foeMesh, dropMesh, shotMesh, strikeMesh]) { for (const m of map.values()) scene.remove(m); map.clear(); } makeSites(); };
-const begin = () => { film = null; if (!save.intro) { save.intro = true; store(); } audio.start(); reset(); $('choose').classList.remove('on'); $('combo').classList.remove('on'); drawPerks(); dark = 0.25; camera.position.set(0, 27, 24); show('play'); banner('בונים לפני החושך'); };
+const begin = () => { film = null; audio.start(); reset(); $('choose').classList.remove('on'); $('combo').classList.remove('on'); drawPerks(); dark = 0.25; camera.position.set(0, 27, 24); show('play'); banner('בונים לפני החושך'); };
 let film = null;                                   // the opening film, while it plays
 const watch = () => {
   audio.start(); reset(); $('choose').classList.remove('on'); drawPerks(); dark = 0.42; gold = 0.8; show('intro'); $('beats').innerHTML = BEATS.map(() => '<i></i>').join('');
@@ -167,7 +167,7 @@ view.addEventListener('pointermove', (e) => { if (!drag.on || e.pointerId !== dr
 for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, (e) => { if (e.pointerId !== drag.id) return; Object.assign(drag, { on: false, x: 0, z: 0 }); stick.style.display = 'none'; stick.firstElementChild.style.transform = ''; });
 const input = () => { if (film) return film.input(); if (bot) return bot.input(); let x = drag.x, z = drag.z; for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; } return { x, z }; };
 const click = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(); });
-click('play', () => (save.intro || bot ? begin() : watch())); click('how', watch); click('skip', begin); $('intro').addEventListener('click', (e) => { if (film && e.target.id !== 'skip') film.next(); }); click('again', begin); click('restart', begin); click('resume', () => pause(false)); click('pause', () => pause(true)); click('night', () => sim.nightNow()); click('flash', () => sim.useFlash());
+click('play', () => (bot ? begin() : watch())); click('skip', begin); $('intro').addEventListener('click', (e) => { if (film && e.target.id !== 'skip') film.next(); }); click('again', begin); click('restart', begin); click('resume', () => pause(false)); click('pause', () => pause(true)); click('night', () => sim.nightNow()); click('flash', () => sim.useFlash());
 click('more', () => { sim.extend(); audio.start(); show('play'); }); click('endless', () => { sim.goEndless(); show('play'); }); click('mute', () => { save.muted = !save.muted; store(); audio.setMuted(save.muted); $('mute').classList.toggle('off', save.muted); });
 audio.setMuted(save.muted); $('mute').classList.toggle('off', save.muted); $('best').innerHTML = records().join('<br>');
 
