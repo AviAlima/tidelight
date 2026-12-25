@@ -40,7 +40,7 @@ const SOUNDS = {
   build: () => [392, 494, 587, 784].forEach((f, i) => tone(f, f, 0.25, 0.14, 'triangle', i * 0.07)),
   harm: () => tone(150, 45, 0.4, 0.4, 'square'), flash: () => { tone(200, 1800, 0.5, 0.2); tone(1800, 300, 0.9, 0.12, 'sine', 0.4); },
   night: () => [294, 233, 196].forEach((f, i) => tone(f, f, 0.6, 0.16, 'triangle', i * 0.22)), dawn: () => [294, 370, 440, 587].forEach((f, i) => tone(f, f, 0.5, 0.14, 'triangle', i * 0.13)),
-  out: () => tone(400, 90, 0.6, 0.2, 'triangle'), lost: () => [220, 185, 147, 110].forEach((f, i) => tone(f, f * 0.98, 0.7, 0.2, 'triangle', i * 0.3)),
+  out: () => tone(400, 90, 0.6, 0.2, 'triangle'), fall: () => { [294, 220, 165].forEach((f, i) => tone(f, f * 0.97, 0.45, 0.18, 'triangle', i * 0.16)); hiss(0.5, 0.12, 600); }, lost: () => [220, 185, 147, 110].forEach((f, i) => tone(f, f * 0.98, 0.7, 0.2, 'triangle', i * 0.3)),
   won: () => [392, 494, 587, 784, 988].forEach((f, i) => tone(f, f, 0.6, 0.16, 'triangle', i * 0.14)),
 };
 export const play = (name, n = 0) => { if (!ctx || muted || !SOUNDS[name]) return; const t = ctx.currentTime; if (t - (last[name] ?? -1) < 0.045) return; last[name] = t; SOUNDS[name](n); };

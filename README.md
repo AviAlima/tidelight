@@ -17,6 +17,7 @@ Collect the amber they drop, stand still beside a circle to build there, and kee
 - **Buildings** can be upgraded without limit; past level 3 each step costs more.
 - **Upgrades:** after each night, pick one of three (`PERKS` in `js/sim.js`).
 - **Streaks:** kills in quick succession build a streak; every tenth pays bonus amber.
+- **Strikes:** when the light goes out the same night starts again, with everything built still standing. Three strikes end the game; three more can be taken once. Records are kept apart: without a strike, with strikes, and with the extra three.
 - **Flash:** the lighthouse itself hits everything on the island, then recharges.
 
 ## Controls

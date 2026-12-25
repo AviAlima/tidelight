@@ -1,5 +1,5 @@
 // All the rules, with no rendering. Runs the same in the browser and in tools/balance.mjs.
-export const RADIUS = 17.5, LAST_WAVE = 10, FLASH_COOLDOWN = 24;
+export const RADIUS = 17.5, LAST_WAVE = 10, FLASH_COOLDOWN = 24, LIVES = 3;
 
 const smooth = (pts) => {               // Catmull-Rom through the waypoints, then evenly spaced samples
   const p = [pts[0], ...pts, pts.at(-1)], raw = [];
@@ -88,7 +88,7 @@ export class Sim {
   constructor(seed = Date.now()) {
     this.seed = seed >>> 0; this.time = 0; this.wave = 0; this.phase = 'day'; this.rest = 14;
     this.hero = { x: 2.5, z: 5, vx: 0, vz: 0, hp: 100, out: 0, zap: 0 };
-    this.amber = 20; this.hp = this.maxHp = 20; this.flash = 0; this.kills = 0; this.score = 0; this.endless = false;
+    this.amber = 20; this.hp = this.maxHp = 20; this.flash = 0; this.kills = 0; this.score = 0; this.endless = false; this.lives = LIVES; this.falls = 0; this.extended = false;
     this.combo = this.bestCombo = this.gathered = 0; this.lastKill = -9; this.perks = Object.fromEntries(Object.keys(PERKS).map((k) => [k, 0])); this.choices = null;
     this.foes = []; this.shots = []; this.drops = []; this.events = []; this.queue = []; this.id = 0;
     this.strikes = []; this.born = []; this.bag = []; this.event = null; this.nextBolt = this.nextRain = 0;
@@ -175,6 +175,16 @@ export class Sim {
     const pool = Object.keys(PERKS).filter((k) => this.perks[k] < PERKS[k].max && (k !== 'mend' || this.hp < 15)); this.choices = [];
     while (this.choices.length < 3) this.choices.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]);
   }
+  fall() {                                // the light went out: use up a life and face the same night again
+    this.falls++; this.lives--;
+    if (this.lives > 0) this.retry(); else { this.phase = 'lost'; this.emit('lost'); }
+  }
+  retry() {                               // everything built and gathered stays; the lighthouse is whole again
+    this.wave--; this.phase = 'day'; this.rest = 14; this.hp = this.maxHp; this.flash = 0; this.combo = 0;
+    this.foes = []; this.born = []; this.queue = []; this.shots = []; this.strikes = []; for (const s of this.sites) { s.off = 0; s.target = null; }
+    Object.assign(this.hero, { hp: 100, out: 0 }); this.emit('fall', { lives: this.lives });
+  }
+  extend() { if (this.phase !== 'lost' || this.extended) return; this.extended = true; this.lives = LIVES; this.retry(); }      // three more, once a game
   goEndless() { this.endless = true; this.phase = 'night'; this.dawn(); }
   moveHero(dt, input) {
     const h = this.hero;
@@ -217,7 +227,7 @@ export class Sim {
         if (f.hold) { f.hold = Math.max(0, f.hold - dt); f.prey.off = 0.25; }
       }
       f.s += f.hold ? 0 : def.speed * (f.slow ? 0.5 : 1) * (this.on('surge') ? 1.3 : 1) * dt; Object.assign(f, pointOn(f.path, f.s, f.side));
-      if (f.s >= f.path.len) { f.hp = 0; this.hp = Math.max(0, this.hp - def.harm); this.emit('harm', { x: f.x, z: f.z }); if (!this.hp) { this.phase = 'lost'; this.emit('lost'); return; } continue; }
+      if (f.s >= f.path.len) { f.hp = 0; this.hp = Math.max(0, this.hp - def.harm); this.emit('harm', { x: f.x, z: f.z }); if (!this.hp) { this.fall(); return; } continue; }
       if (h.out <= 0 && !f.under && Math.hypot(f.x - h.x, f.z - h.z) < def.r + 0.5) { h.hp -= (10 + def.harm * 5) * dt; if (h.hp <= 0) { h.out = 4; this.emit('out'); } }
     }
   }

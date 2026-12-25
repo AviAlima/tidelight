@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Sim, Bot, PATHS, KINDS, FOES, PERKS, EVENTS, DEBUT, LAST_WAVE } from './sim.js';
+import { Sim, Bot, PATHS, KINDS, FOES, PERKS, EVENTS, DEBUT, LAST_WAVE, LIVES } from './sim.js';
 import * as model from './models.js';
 import * as audio from './audio.js';
 import { Post, environment, lit, halo, blob, U } from './gfx.js';
@@ -9,7 +9,7 @@ import { svg, image } from './icons.js';
 
 const $ = (id) => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
 const params = new URLSearchParams(location.search), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const KEY = 'tidelight-v1'; let save = { best: 0, muted: false };
+const KEY = 'tidelight-v1'; let save = { best: 0, helped: 0, helpedFalls: 0, extra: 0, extraFalls: 0, muted: false };      // best: without a single strike; helped: with strikes; extra: also took the three more
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private mode */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* private mode */ } };
 
@@ -78,10 +78,14 @@ const banner = (text) => { $('banner').textContent = text; $('banner').classList
 const show = (s) => { document.body.dataset.screen = s; };
 const reset = () => { sim = new Sim(); bot = params.has('bot') ? new Bot(sim) : null; for (const g of ghosts) scene.remove(g.m); ghosts = []; for (const map of [foeMesh, dropMesh, shotMesh, strikeMesh]) { for (const m of map.values()) scene.remove(m); map.clear(); } makeSites(); };
 const begin = () => { audio.start(); reset(); $('choose').classList.remove('on'); $('combo').classList.remove('on'); drawPerks(); dark = 0.25; camera.position.set(0, 27, 24); show('play'); banner('בונים לפני החושך'); };
+const strikes = (n) => (n === 1 ? 'פסילה אחת' : `${n} פסילות`);
+const records = () => [save.best && `שיא טהור: ${save.best.toLocaleString('he')}`, save.helped && `שיא עם ${strikes(save.helpedFalls)}: ${save.helped.toLocaleString('he')}`, save.extra && `שיא עם תוספת (${strikes(save.extraFalls)}): ${save.extra.toLocaleString('he')}`].filter(Boolean);
 const finish = (won) => {
-  const record = sim.score > save.best; if (record) { save.best = sim.score; store(); }
+  const pure = !sim.falls, key = pure ? 'best' : sim.extended ? 'extra' : 'helped', record = sim.score > save[key]; if (record) { save[key] = sim.score; if (!pure) save[`${key}Falls`] = sim.falls; store(); }
+  const more = !won && !sim.extended; $('more').style.display = more ? '' : 'none'; $('again').className = more ? 'flat' : 'big';
+  $('rused').textContent = pure ? 'בלי אף פסילה' : `עם ${strikes(sim.falls)}${sim.extended ? ', כולל התוספת' : ''}. לא שיא טהור`; $('rused').classList.toggle('pure', pure); $('best').innerHTML = records().join('<br>');
   $('rtitle').textContent = won ? 'הגיע הבוקר' : 'האור כבה'; $('endless').style.display = won ? '' : 'none';
-  $('rstats').innerHTML = [['kills', sim.kills, 'יצורים'], ['combo', sim.bestCombo, 'רצף שיא'], ['gem', sim.gathered, 'ענבר']].map(([, n, t]) => `<div><b>${n}</b><small>${t}</small></div>`).join(''); $('rsub').textContent = `${won ? `החזקתם ${LAST_WAVE} לילות.` : `הגעתם ללילה ${sim.wave}.`} ${sim.score.toLocaleString('he')} נקודות${record ? ', שיא חדש!' : `. השיא: ${save.best.toLocaleString('he')}`}`;
+  $('rstats').innerHTML = [['kills', sim.kills, 'יצורים'], ['combo', sim.bestCombo, 'רצף שיא'], ['gem', sim.gathered, 'ענבר']].map(([, n, t]) => `<div><b>${n}</b><small>${t}</small></div>`).join(''); $('rsub').textContent = `${won ? `החזקתם ${LAST_WAVE} לילות.` : `הגעתם ללילה ${sim.wave}.`} ${sim.score.toLocaleString('he')} נקודות${record ? (pure ? ', שיא טהור חדש!' : sim.extended ? ', שיא חדש עם תוספת!' : ', שיא חדש עם פסילות!') : '.'}`;
   setTimeout(() => show('result'), 900);
 };
 const height = { wisp: 1.7, skitter: 1.5, hulk: 2.9, diver: 1.6, brood: 2.4, snuffer: 2.9, undertow: 5 };
@@ -115,6 +119,11 @@ const handle = (e) => {
     const pts = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(e.x + (i ? (Math.random() - 0.5) * 1.7 : 0), i * 2.2, e.z + (i ? (Math.random() - 0.5) * 1.7 : 0))), m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), 32, 0.13, 5), boltMat); scene.add(m); bolts.push({ m, t: 0.2 });
     fx.ring(e.x, e.z, e.r * 1.4, 0xbfe0ff, 0.45); fx.burst(e.x, 0.4, e.z, 0xbfe0ff, 26, 7, 0.45); fx.smoke(e.x, e.z, 0x44506a, 8, 1.2, 1.6); if (!calm) { shake = Math.max(shake, 0.35); $('flashfx').animate([{ opacity: 0.22 }, { opacity: 0 }], 260); }
   }
+  else if (e.type === 'fall') {
+    for (const m of foeMesh.values()) { fx.smoke(m.position.x, m.position.z, 0x9fd8dc, 6, 1.2, 1.6, 0.5); fx.burst(m.position.x, 0.9, m.position.z, 0x9fd8dc, 8, 4, 0.4); }
+    shake = 1; slowmo = 0.7; comboTime = 0; $('combo').classList.remove('on'); fx.ring(0, 0, 20, 0xff5a3c, 1, 0.5); $('lives').animate([{ scale: 2 }, { scale: 1 }], { duration: 500, easing: 'ease-out' });
+    banner(e.lives === LIVES ? `עוד ${LIVES} פסילות. לילה ${sim.wave + 1} שוב` : e.lives === 1 ? 'פסילה! נשארה אחרונה' : `פסילה! נשארו ${e.lives}`);
+  }
   else if (e.type === 'out') { banner('השומר התעלף, עוד רגע חוזר'); fx.smoke(sim.hero.x, sim.hero.z, 0xffffff, 10); }
   else if (e.type === 'won' || e.type === 'lost') finish(e.type === 'won');
 };
@@ -145,8 +154,8 @@ for (const n of ['pointerup', 'pointercancel']) view.addEventListener(n, (e) => 
 const input = () => { if (bot) return bot.input(); let x = drag.x, z = drag.z; for (const k of keys) { x += MOVE[k][0]; z += MOVE[k][1]; } return { x, z }; };
 const click = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); fn(); });
 click('play', begin); click('again', begin); click('restart', begin); click('resume', () => pause(false)); click('pause', () => pause(true)); click('night', () => sim.nightNow()); click('flash', () => sim.useFlash());
-click('endless', () => { sim.goEndless(); show('play'); }); click('mute', () => { save.muted = !save.muted; store(); audio.setMuted(save.muted); $('mute').classList.toggle('off', save.muted); });
-audio.setMuted(save.muted); $('mute').classList.toggle('off', save.muted); if (save.best) $('best').textContent = `השיא שלך: ${save.best.toLocaleString('he')}`;
+click('more', () => { sim.extend(); audio.start(); show('play'); }); click('endless', () => { sim.goEndless(); show('play'); }); click('mute', () => { save.muted = !save.muted; store(); audio.setMuted(save.muted); $('mute').classList.toggle('off', save.muted); });
+audio.setMuted(save.muted); $('mute').classList.toggle('off', save.muted); $('best').innerHTML = records().join('<br>');
 
 // ---------- drawing ----------
 const sync = (map, list, make, update) => { const live = new Set(); for (const o of list) { live.add(o.id); let m = map.get(o.id); if (!m) { m = make(o); map.set(o.id, m); scene.add(m); } update(m, o); } for (const [id, m] of map) if (!live.has(id)) { scene.remove(m); map.delete(id); } };
@@ -209,7 +218,7 @@ const draw = (dt) => {
   fx.step(dt, innerHeight * ratio); guide(); audio.music(sim.phase === 'night' ? 1 : 0, document.body.dataset.screen === 'play');
   if (comboTime > 0) { comboTime -= dt; $('combotime').style.width = `${clamp(comboTime / 2.4, 0, 1) * 100}%`; if (comboTime <= 0) $('combo').classList.remove('on'); }
   $('low').style.opacity = sim.hp > 0 && sim.hp <= 6 && playing() ? 0.55 + 0.35 * Math.sin(clock * 5) : 0;
-  set('amber', String(sim.amber)); set('hp', String(sim.hp)); const day = sim.phase === 'day'; set('wave', day ? `לילה ${sim.wave + 1} בעוד ${Math.ceil(Math.max(0, sim.rest))}` : `לילה ${sim.wave}${sim.endless ? '' : ` מתוך ${LAST_WAVE}`}`); $('fill').style.width = `${day ? 0 : 100 * (1 - (sim.queue.length + sim.foes.length) / Math.max(1, sim.total || 1))}%`;
+  set('amber', String(sim.amber)); set('hp', String(sim.hp)); if ($('lives').dataset.n !== String(sim.lives)) { $('lives').dataset.n = sim.lives; $('lives').ariaLabel = `נשארו ${sim.lives} פסילות`; $('lives').innerHTML = Array.from({ length: LIVES }, (_, i) => `<i class="${i < sim.lives ? 'has' : ''}"></i>`).join(''); } const day = sim.phase === 'day'; set('wave', day ? `לילה ${sim.wave + 1} בעוד ${Math.ceil(Math.max(0, sim.rest))}` : `לילה ${sim.wave}${sim.endless ? '' : ` מתוך ${LAST_WAVE}`}`); $('fill').style.width = `${day ? 0 : 100 * (1 - (sim.queue.length + sim.foes.length) / Math.max(1, sim.total || 1))}%`;
   $('night').style.display = day ? '' : 'none'; $('flash').classList.toggle('wait', sim.flash > 0); $('flash').style.setProperty('--p', `${100 * (1 - sim.flash / sim.flashTime())}%`); $('flash').classList.toggle('ready', !sim.flash && sim.phase === 'night'); $('night').disabled = !!sim.choices; if (day) { const n = sim.owed(); set('night', `להתחיל את הלילה${n ? ` · \u2066+${n}\u2069 ענבר` : ''}`); }
   const built = sim.sites.some((s) => s.level); const now = sim.phase === 'night' && sim.event || ''; if ($('tonight').dataset.k !== now) { $('tonight').dataset.k = now; $('tonight').innerHTML = now ? svg(now) : ''; } $('hint').classList.toggle('fresh', sim.wave > 2);
   const omen = day && sim.event && !sim.choices; $('omen').classList.toggle('on', !!omen); if (omen && $('omen').dataset.k !== sim.event) { const o = $('omen'), k = sim.event; o.dataset.k = k; audio.play('omen'); o.children[0].innerHTML = svg(k); o.querySelector('b').textContent = `הלילה: ${EVENTS[k].name}`; o.querySelector('small').textContent = EVENTS[k].text; }
