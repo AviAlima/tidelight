@@ -24,11 +24,11 @@ export const pointOn = (path, s, side = 0) => {
 };
 
 export const KINDS = {
-  lens: { name: 'עדשה', cost: [15, 35, 70], range: [6.5, 7.5, 8.5], power: [11, 23, 44] },
-  bell: { name: 'פעמון', cost: [20, 45, 90], range: [4.6, 5.2, 6], power: [13, 27, 52], every: 1.6 },
-  horn: { name: 'צופר ערפל', cost: [20, 40, 75], range: [5.5, 6.5, 7.5], power: [2, 2.8, 3.6], every: 3.2 },
-  bow: { name: 'מגדל חצים', cost: [15, 30, 60], range: [6.5, 7.3, 8.2], power: [9, 18, 34], every: 0.85 },
-  kiln: { name: 'כבשן ענבר', cost: [25, 50, 90], range: [0, 0, 0], power: [1, 2, 4], every: 2.6 },
+  lens: { name: 'עדשה', text: 'קרן רצופה על יצור אחד. טובה נגד חזקים', cost: [15, 35, 70], range: [6.5, 7.5, 8.5], power: [11, 23, 44] },
+  bell: { name: 'פעמון', text: 'פוגע בכל מי שסביבו, גם מתחת לחול', cost: [20, 45, 90], range: [4.6, 5.2, 6], power: [13, 27, 52], every: 1.6 },
+  horn: { name: 'צופר ערפל', text: 'הודף יצורים אחורה ומאט אותם', cost: [20, 40, 75], range: [5.5, 6.5, 7.5], power: [2, 2.8, 3.6], every: 3.2 },
+  bow: { name: 'מגדל חצים', text: 'יורה מהר במי שהכי קרוב למגדלור', cost: [15, 30, 60], range: [6.5, 7.3, 8.2], power: [9, 18, 34], every: 0.85 },
+  kiln: { name: 'כבשן ענבר', text: 'מייצר ענבר ביום ובלילה', cost: [25, 50, 90], range: [0, 0, 0], power: [1, 2, 4], every: 2.6 },
 };
 // Past level 3 a building keeps its shape but can always be made stronger, so amber never runs out of uses.
 export const costOf = (kind, level) => (level < 3 ? KINDS[kind].cost[level] : Math.round(KINDS[kind].cost[2] * 1.45 ** (level - 2) / 5) * 5);
@@ -113,7 +113,7 @@ export class Sim {
   on(event) { return this.phase === 'night' && this.event === event; }
   sight() { return this.on('fog') ? 0.72 : 1; }
   seen(f) { return f.hp > 0 && !f.under; }
-  spawn(kind, path, s, side, hp) { return { id: this.id++, kind, path, s, side, hp, max: hp, slow: 0, hurt: 0, x: 0, z: 0, dx: 0, dz: 0, beat: this.rnd() * 2, under: false, hold: 0, visits: [] }; }
+  spawn(kind, path, s, side, hp) { return { id: this.id++, kind, path, s, side, hp, max: hp, slow: 0, hurt: 0, push: 0, x: 0, z: 0, dx: 0, dz: 0, beat: this.rnd() * 2, under: false, hold: 0, visits: [] }; }
   weather(dt) {
     if (this.on('rain') && (this.nextRain -= dt) <= 0) { this.nextRain = 1.5; const a = this.rnd() * 6.28, r = 11 + this.rnd() * 5.5; this.drop(Math.cos(a) * r, Math.sin(a) * r, 2); }
     if (this.on('storm') && this.foes.length && (this.nextBolt -= dt) <= 0) {
@@ -226,7 +226,9 @@ export class Sim {
         if (!f.hold && f.visits.length < 2) { const s = this.sites.find((q) => q.level && !(q.off > 0) && !f.visits.includes(q) && Math.hypot(q.x - f.x, q.z - f.z) < 4.9); if (s) { f.visits.push(s); f.hold = 6; f.prey = s; this.emit('douse', { x: s.x, z: s.z }); } }
         if (f.hold) { f.hold = Math.max(0, f.hold - dt); f.prey.off = 0.25; }
       }
-      f.s += f.hold ? 0 : def.speed * (f.slow ? 0.5 : 1) * (this.on('surge') ? 1.3 : 1) * dt; Object.assign(f, pointOn(f.path, f.s, f.side));
+      if (f.push > 0) {                     // thrown back by a foghorn: fast at first, then sliding to a stop
+        const back = Math.min(f.push, (f.push * 6 + 1.2) * dt); f.push = f.s > back ? f.push - back : 0; f.s = Math.max(0, f.s - back);
+      } else f.s += f.hold ? 0 : def.speed * (f.slow ? 0.5 : 1) * (this.on('surge') ? 1.3 : 1) * dt; Object.assign(f, pointOn(f.path, f.s, f.side));
       if (f.s >= f.path.len) { f.hp = 0; this.hp = Math.max(0, this.hp - def.harm); this.emit('harm', { x: f.x, z: f.z }); if (!this.hp) { this.fall(); return; } continue; }
       if (h.out <= 0 && !f.under && Math.hypot(f.x - h.x, f.z - h.z) < def.r + 0.5) { h.hp -= (10 + def.harm * 5) * dt; if (h.hp <= 0) { h.out = 4; this.emit('out'); } }
     }
@@ -263,7 +265,7 @@ export class Sim {
       const near = this.foes.filter((f) => (s.kind === 'bell' ? f.hp > 0 : this.seen(f)) && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range);
       if (!near.length) continue;
       s.cool = k.every; this.emit(s.kind, { x: s.x, z: s.z, r: range });
-      for (const f of near) if (s.kind === 'bell') { this.hit(f, power, false); if (f.under) { f.under = false; f.beat = 2.6; } } else { const heavy = f.kind === 'undertow' ? 0.15 : f.kind === 'hulk' ? 0.5 : 1; f.s = Math.max(0, f.s - power * heavy); f.slow = 1.8; }
+      for (const f of near) if (s.kind === 'bell') { this.hit(f, power, false); if (f.under) { f.under = false; f.beat = 2.6; } } else { const heavy = f.kind === 'undertow' ? 0.15 : f.kind === 'hulk' ? 0.5 : 1; f.push = Math.max(f.push, power * heavy); f.slow = 1.8; }
     }
   }
   collect(dt) {
