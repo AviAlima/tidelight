@@ -21,7 +21,7 @@ export const join = (list) => {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = V(0, 1, 0), all = list.map(([g, x, y, z, s = 1, r = 0]) => g.clone().applyMatrix4(m.compose(V(x, y, z), q.setFromAxisAngle(up, r), V(s, s, s)))), out = new THREE.BufferGeometry();
   for (const [k, w] of [['position', 3], ['normal', 3], ['color', 3], ['glow', 1]]) { const a = new Float32Array(all.reduce((n, g) => n + g.attributes[k].array.length, 0)); let at = 0; for (const g of all) { a.set(g.attributes[k].array, at); at += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, w)); } return out;
 };
-export const solid = lit(), shiny = lit({ roughness: 0.3, metalness: 0.15 });
+export const cloth = lit({ roughness: 0.7 }, 'cloth'), solid = lit(), shiny = lit({ roughness: 0.3, metalness: 0.15 });
 export const mesh = (parts, mat = solid) => { const o = new THREE.Mesh(bake(parts), mat); o.castShadow = o.receiveShadow = true; return o; };
 
 const rnd = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(4242);

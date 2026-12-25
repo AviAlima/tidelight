@@ -20,6 +20,8 @@ Collect the amber they drop, stand still beside a circle to build there (walk aw
 - **Strikes:** when the light goes out the same night starts again, with everything built still standing. Three strikes end the game; three more can be taken once. Records are kept apart: without a strike, with strikes, and with the extra three.
 - **Flash:** the lighthouse itself hits everything on the island, then recharges.
 
+A short film explains the game on the first visit (`js/intro.js`); it runs the real rules with a scripted keeper and can be replayed from the title screen.
+
 ## Controls
 
 Arrows or `WASD` to move, `Space` flash, `Enter` start the night, `P` pause, `M` mute. On a phone, drag anywhere.
@@ -36,6 +38,7 @@ No build step, nothing to install. `?bot` lets a scripted player play.
 | --- | --- |
 | `js/sim.js` | All the rules, with no rendering. Difficulty lives in `waveConfig`, `FOES` and `KINDS`. |
 | `js/main.js` | Loop, input, island, effects and screens |
+| `js/intro.js` | The opening film: its scenes, captions and camera |
 | `js/models.js` | Characters and buildings |
 | `js/world.js` | Ground, sea, plants and weather |
 | `js/gfx.js` | Materials, environment light and bloom |

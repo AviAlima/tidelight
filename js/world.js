@@ -115,7 +115,7 @@ export class World {
       void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 top=mix(vec3(.16,.45,.72),vec3(.012,.035,.13),uDark);vec3 c=mix(sky,top,smoothstep(.0,.5,y));c+=vec3(1.,.42,.2)*exp(-y*9.)*uGold*.55;
       vec2 s=vec2(atan(v.x,-v.z),v.y)*46.;vec2 id=floor(s);float r=hh(id);vec2 o=fract(s)-.5-.3*(vec2(hh(id+7.),hh(id+3.))-.5);float st=step(.8,r)*smoothstep(.13,.0,length(o))*(.55+.45*sin(uTime*(1.+r*3.)+r*40.));c+=vec3(.9,.95,1.)*st*uDark*smoothstep(.06,.25,y)*1.5;
       vec3 M=normalize(vec3(-.2,.215,-.95));float m=dot(v,M);float disk=smoothstep(.99915,.9993,m);float cr=n(v.xy*150.)*.3;c+=uDark*(vec3(1.6,1.5,1.25)*(1.-cr)*disk+vec3(.35,.45,.7)*pow(max(m,0.),160.)*.8);
-      vec2 q=vec2(atan(v.x,-v.z)*3.2+uTime*.012,v.y*13.);float cl=n(q)*.55+n(q*2.1+4.)*.3+n(q*4.3)*.15;cl=smoothstep(.5,.78,cl)*smoothstep(.02,.12,y)*smoothstep(.62,.2,y);c=mix(c,mix(vec3(1.),mix(vec3(.2,.27,.45),vec3(1.,.55,.4),uGold*.6),uDark),cl*.6);gl_FragColor=vec4(c,1.);
+      vec2 q=v.xz/(y+.16)*1.5+uTime*.012;float cl=n(q)*.55+n(q*2.1+4.)*.3+n(q*4.3)*.15;cl=smoothstep(.5,.78,cl)*smoothstep(.02,.12,y)*smoothstep(.62,.2,y);c=mix(c,mix(vec3(1.),mix(vec3(.2,.27,.45),vec3(1.,.55,.4),uGold*.6),uDark),cl*.6);gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` })); this.dome.renderOrder = -1; this.dome.frustumCulled = false; this.scene.add(this.dome);
