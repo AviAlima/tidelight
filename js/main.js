@@ -95,7 +95,7 @@ const handle = (e) => {
   } else if (e.type === 'shot') { aim = 0.4; aimAt = Math.atan2(e.x - sim.hero.x, e.z - sim.hero.z); hero.rotation.y = aimAt; fx.burst(hero.position.x + Math.sin(aimAt) * 0.9, 1.4, hero.position.z + Math.cos(aimAt) * 0.9, 0xffd27a, 5, 1.6, 0.4); }
   else if (e.type === 'strike') { fx.burst(e.x, 1, e.z, e.crit ? 0xff7a3c : 0xffc24a, e.crit ? 20 : 9, e.crit ? 6 : 3.6, e.crit ? 0.5 : 0.36, 2.6, e.dx * 2.5, e.dz * 2.5); fx.ring(e.x, e.z, e.crit ? 2 : 1, 0xffc24a, 0.24, 0.8); if (e.crit) shake = Math.max(shake, 0.12); }
   else if (e.type === 'blast') { fx.ring(e.x, e.z, e.r, 0xff7a2c, 0.35); fx.burst(e.x, 0.6, e.z, 0xff7a2c, 12, 5, 0.45); }
-  else if (e.type === 'hurt') fx.number(e.x, height[e.kind], e.z, e.amount, e.big ? 'big' : '');
+  else if (e.type === 'hurt') fx.number(e.x, height[e.kind], e.z, e.amount, e.big ? 'heavy' : '');
   else if (e.type === 'bell') { fx.ring(e.x, e.z, e.r, 0xffc247, 0.55); const v = sites.find((q) => q.site.x === e.x && q.site.z === e.z); if (v) v.ring = 1; }
   else if (e.type === 'horn') { fx.ring(e.x, e.z, e.r, 0xff8a68, 0.8); fx.ring(e.x, e.z, e.r * 0.6, 0xff8a68, 0.6); fx.smoke(e.x, e.z, 0xe8f6f4, 12, 2.6, 2, 0.35); }
   else if (e.type === 'pay') { if (Math.random() < 0.6) fx.sparks.add({ x: hero.position.x, y: 1.4, z: hero.position.z, vx: (e.x - hero.position.x) * 3.4, vz: (e.z - hero.position.z) * 3.4, vy: 2.6, g: 12, drag: 0, c: [3, 1.6, 0.3], s: 0.5, life: 0.34 }); }

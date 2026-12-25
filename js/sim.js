@@ -74,7 +74,7 @@ export class Sim {
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   open(site) { return site.from <= Math.max(1, this.phase === 'day' ? this.wave + 1 : this.wave); }
   price(site) { return site.level < 3 ? KINDS[site.kind].cost[site.level] : 0; }
-  nightNow() { if (this.phase === 'day') this.rest = 0; }
+  nightNow() { if (this.phase === 'day' && !this.choices) this.rest = 0; }
   drop(x, z, value) {
     const lumps = Math.min(value, 9);
     for (let i = 0; i < lumps; i++) { const a = this.rnd() * 6.28, r = this.rnd() * 1.1, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, k = Math.min(1, (RADIUS + 0.5) / Math.hypot(px, pz));    // washes ashore if it fell in the sea
