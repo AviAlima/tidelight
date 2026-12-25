@@ -34,7 +34,8 @@ export const environment = (renderer) => {
 const canvasTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.45)'); r.addColorStop(0.6, 'rgba(255,255,255,.1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
 export const softTexture = canvasTex;
 export const halo = (color, size, opacity = 1) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex, color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(size); return s; };
-export const blob = () => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: canvasTex, color: 0x05202a, transparent: true, opacity: 0.55, depthWrite: false })); m.renderOrder = 1; return m; };
+const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+export const blob = () => { const m = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: canvasTex, color: 0x05202a, transparent: true, opacity: 0.55, depthWrite: false })); m.renderOrder = 1; return m; };
 
 // ---------- bloom ----------
 const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));

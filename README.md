@@ -9,6 +9,11 @@ Collect the amber they drop, stand still beside a circle to build there, and kee
 - **Foghorn:** pushes creatures back down the path and slows them.
 - **Kiln:** makes amber through the night.
 - **Arrows:** the keeper shoots glowing amber arrows at whatever comes near.
+- **Sand diver:** swims under the sand, where only the bell and the flash reach it.
+- **Mist mother:** bursts into four wisps.
+- **Snuffer:** stops beside a building and puts it out until it is chased off.
+- **Night events:** thick fog, a strong current, amber rain or a lightning storm, announced the day before (`EVENTS` in `js/sim.js`).
+- **Buildings** can be upgraded without limit; past level 3 each step costs more.
 - **Upgrades:** after each night, pick one of three (`PERKS` in `js/sim.js`).
 - **Streaks:** kills in quick succession build a streak; every tenth pays bonus amber.
 - **Flash:** the lighthouse itself hits everything on the island, then recharges.

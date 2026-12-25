@@ -17,6 +17,10 @@ export const ICONS = {
   magnet: `<path d="M3 3h6v9a3 3 0 0 0 6 0V3h6v9a9 9 0 0 1-18 0z" fill="#f0573f"/><path d="M3 3h6v4H3zM15 3h6v4h-6z" fill="#fff"/>`,
   spark: `<circle cx="12" cy="12" r="5" fill="#ffe08a"/><path d="M12 0v5M12 19v5M0 12h5M19 12h5M3.500 3.500l3.500 3.500M17 17l3.500 3.500M3.500 20.500 7 17M17 7l3.500-3.500" stroke="${G}" stroke-width="2.500"/>`,
   mend: `<path d="M12 22C2 15 1 10 1 7a5.500 5.500 0 0 1 11-1 5.500 5.500 0 0 1 11 1c0 3-1 8-11 15z" fill="#f0573f"/><path d="M12 8v8M8 12h8" stroke="#fff" stroke-width="3"/>`,
+  fog: `<path d="M2 8h15M6 13h16M3 18h13" stroke="#dcebf2" stroke-width="3.500" stroke-linecap="round"/><circle cx="19" cy="6" r="3" fill="${G}"/>`,
+  surge: `<path d="M1 15c4 0 4-5 8-5s4 5 8 5 3-2 6-3v9H1z" fill="#3d9be0"/><path d="M4 8c3-5 9-6 12-1l3-1-2 6-6-2 3-1c-2-3-6-3-8 0z" fill="#dff6ff"/>`,
+  rain: `<path d="M4 2h5l2 3-4 5-5-5zM15 8h5l2 3-4 5-5-5zM5 14h4l2 3-4 5-4-5z" fill="${G}"/><path d="M4 2h5l2 3H2zM15 8h5l2 3h-9zM5 14h4l2 3H3z" fill="#ffe08a"/>`,
+  storm: `<path d="M5 13a5 5 0 0 1 1-9 6 6 0 0 1 11 1 4 4 0 0 1 1 8z" fill="#9db8d8"/><path d="m13 9-6 8h4l-2 7 8-10h-4l3-5z" fill="#ffd84a"/>`,
   sound: `<path d="M3 9v6h4l6 5V4L7 9z" fill="#fff"/><path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" stroke="#fff" stroke-width="2" fill="none" class="waves"/>`,
   pause: `<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="#fff"/>`,
 };

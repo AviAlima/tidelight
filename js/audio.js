@@ -36,6 +36,7 @@ const SOUNDS = {
   die: (n) => { const f = 220 * 2 ** (SCALE[(n - 1) % 5] / 12 + Math.min(2, Math.floor((n - 1) / 5))); tone(f * 1.5, f, 0.16, 0.12, 'triangle'); hiss(0.12, 0.08, 900); },
   land: () => { tone(110, 38, 0.32, 0.4); hiss(0.18, 0.18, 500); }, combo: () => [0, 4, 7, 12, 16].forEach((k, i) => tone(523 * 2 ** (k / 12), 523 * 2 ** (k / 12), 0.22, 0.12, 'triangle', i * 0.05)), perk: () => [0, 7, 12, 19].forEach((k, i) => tone(392 * 2 ** (k / 12), 392 * 2 ** (k / 12), 0.4, 0.13, 'triangle', i * 0.08)),
   bell: () => { tone(523, 515, 1.1, 0.16); tone(1307, 1290, 0.5, 0.06); }, horn: () => { tone(92, 84, 0.8, 0.2, 'sawtooth'); },
+  omen: () => [0, 3, 10].forEach((k, i) => tone(330 * 2 ** (k / 12), 330 * 2 ** (k / 12), 0.7, 0.09, 'triangle', i * 0.16)), bolt: () => { hiss(0.5, 0.35, 420); tone(90, 32, 0.55, 0.35, 'triangle'); hiss(0.09, 0.2, 4200); }, douse: () => { hiss(0.6, 0.12, 2600); tone(330, 110, 0.5, 0.12, 'triangle'); }, dive: () => hiss(0.22, 0.07, 480), surface: () => { hiss(0.18, 0.09, 800); tone(130, 260, 0.14, 0.08, 'triangle'); },
   build: () => [392, 494, 587, 784].forEach((f, i) => tone(f, f, 0.25, 0.14, 'triangle', i * 0.07)),
   harm: () => tone(150, 45, 0.4, 0.4, 'square'), flash: () => { tone(200, 1800, 0.5, 0.2); tone(1800, 300, 0.9, 0.12, 'sine', 0.4); },
   night: () => [294, 233, 196].forEach((f, i) => tone(f, f, 0.6, 0.16, 'triangle', i * 0.22)), dawn: () => [294, 370, 440, 587].forEach((f, i) => tone(f, f, 0.5, 0.14, 'triangle', i * 0.13)),

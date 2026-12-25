@@ -29,6 +29,9 @@ export const KINDS = {
   horn: { name: 'צופר ערפל', cost: [20, 40, 75], range: [5.5, 6.5, 7.5], power: [2, 2.8, 3.6], every: 3.2 },
   kiln: { name: 'כבשן ענבר', cost: [25, 50, 90], range: [0, 0, 0], power: [1, 2, 4], every: 2.6 },
 };
+// Past level 3 a building keeps its shape but can always be made stronger, so amber never runs out of uses.
+export const costOf = (kind, level) => (level < 3 ? KINDS[kind].cost[level] : Math.round(KINDS[kind].cost[2] * 1.45 ** (level - 2) / 5) * 5);
+export const powerOf = (kind, level) => { const p = KINDS[kind].power, extra = Math.max(0, level - 3), v = p[Math.min(level, 3) - 1]; return kind === 'kiln' ? v + extra : kind === 'horn' ? v + extra * 0.25 : v * (1 + 0.28 * extra); };
 const SITES = [
   ['lens', 4.6, 8.8, 1], ['bell', -1.4, 13.2, 1], ['kiln', -6, 4.6, 1], ['horn', -4.8, 9, 2],
   ['lens', -9.6, -1.6, 3], ['bell', -14.4, -2.6, 3], ['horn', -6.4, -7.6, 4],
@@ -38,7 +41,21 @@ export const FOES = {
   wisp: { hp: 16, speed: 1.75, harm: 1, amber: 1, r: 0.45 },
   skitter: { hp: 11, speed: 3.1, harm: 1, amber: 1, r: 0.4 },
   hulk: { hp: 130, speed: 1.05, harm: 4, amber: 7, r: 0.95 },
+  diver: { hp: 42, speed: 1.7, harm: 2, amber: 3, r: 0.6 },       // swims under the sand: only the bell and the flash reach it there
+  brood: { hp: 95, speed: 1.2, harm: 3, amber: 3, r: 0.85 },      // bursts into four wisps
+  snuffer: { hp: 80, speed: 1.45, harm: 2, amber: 6, r: 0.6 },    // stops beside a building and puts it out
   undertow: { hp: 520, speed: 0.62, harm: 12, amber: 45, r: 1.9 },
+};
+export const EVENTS = {                  // announced the day before, so there is time to plan
+  fog: { name: 'ערפל סמיך', text: 'כולם רואים פחות רחוק, והענבר שווה יותר' },
+  surge: { name: 'זרם חזק', text: 'היצורים מהירים יותר, אבל שבירים' },
+  rain: { name: 'גשם ענבר', text: 'ענבר נשטף לחופים, רחוק מהשביל' },
+  storm: { name: 'סערת ברקים', text: 'ברק פוגע בכל מי שעומד בעיגול' },
+};
+export const DEBUT = {                   // the night each creature first appears, and how to beat it
+  4: ['צוללן החול', 'מתחבא בחול. הפעמון מקפיץ אותו'],
+  6: ['אם הערפל', 'מתפצלת לארבעה כשהיא מתה'],
+  7: ['המכבה', 'משתיק מבנים. רוצו אליו מהר'],
 };
 export const PERKS = {
   power: { name: 'חץ כבד', text: 'חצי הענבר פוגעים חזק יותר ב-35%', max: 5 },
@@ -57,8 +74,11 @@ export const waveConfig = (n) => {
   add('wisp', 6 + n * 4, 0, Math.max(0.35, 1.25 - n * 0.08));
   if (n >= 2) add('skitter', n * 3, 6, Math.max(0.3, 0.9 - n * 0.04));
   if (n >= 3) add('hulk', Math.ceil((n - 1) / 2), 8, 3.5);
+  if (n >= 4) add('diver', Math.ceil(n / 2), 9, 1.7);
+  if (n >= 6) add('brood', Math.ceil((n - 4) / 2), 11, 4);
+  if (n >= 7) add('snuffer', Math.ceil((n - 5) / 2), 7, 5);
   if (n % 5 === 0) add('undertow', n > LAST_WAVE ? 2 : 1, 12, 6);
-  return { list: list.sort((a, b) => a.t - b.t), hp: 1.28 ** (n - 1) };
+  return { list: list.sort((a, b) => a.t - b.t), hp: 1.25 ** (n - 1) };
 };
 
 export class Sim {
@@ -68,13 +88,36 @@ export class Sim {
     this.amber = 20; this.hp = this.maxHp = 20; this.flash = 0; this.kills = 0; this.score = 0; this.endless = false;
     this.combo = this.bestCombo = this.gathered = 0; this.lastKill = -9; this.perks = Object.fromEntries(Object.keys(PERKS).map((k) => [k, 0])); this.choices = null;
     this.foes = []; this.shots = []; this.drops = []; this.events = []; this.queue = []; this.id = 0;
+    this.strikes = []; this.born = []; this.bag = []; this.event = null; this.nextBolt = this.nextRain = 0;
     this.sites = SITES.map(([kind, x, z, from]) => ({ kind, x, z, from, level: 0, paid: 0, cool: 0, target: null }));
   }
   rnd() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   open(site) { return site.from <= Math.max(1, this.phase === 'day' ? this.wave + 1 : this.wave); }
-  price(site) { return site.level < 3 ? KINDS[site.kind].cost[site.level] : 0; }
-  nightNow() { if (this.phase === 'day' && !this.choices) this.rest = 0; }
+  price(site) { return costOf(site.kind, site.level); }
+  nightNow() { if (this.phase === 'day' && !this.choices) this.rest = 0; }     // an upgrade has to be picked first
+  plan() {                                // boss nights stay clean; every event is seen once before any repeats
+    const n = this.wave + 1; this.event = null; if (n < 3 || n % 5 === 0) return;
+    if (!this.bag.length) { const all = Object.keys(EVENTS); while (all.length) this.bag.push(all.splice(Math.floor(this.rnd() * all.length), 1)[0]); }
+    this.event = this.bag.pop();
+  }
+  on(event) { return this.phase === 'night' && this.event === event; }
+  sight() { return this.on('fog') ? 0.72 : 1; }
+  seen(f) { return f.hp > 0 && !f.under; }
+  spawn(kind, path, s, side, hp) { return { id: this.id++, kind, path, s, side, hp, max: hp, slow: 0, hurt: 0, x: 0, z: 0, dx: 0, dz: 0, beat: this.rnd() * 2, under: false, hold: 0, visits: [] }; }
+  weather(dt) {
+    if (this.on('rain') && (this.nextRain -= dt) <= 0) { this.nextRain = 1.5; const a = this.rnd() * 6.28, r = 11 + this.rnd() * 5.5; this.drop(Math.cos(a) * r, Math.sin(a) * r, 2); }
+    if (this.on('storm') && this.foes.length && (this.nextBolt -= dt) <= 0) {
+      this.nextBolt = 1.9; const h = this.hero, f = this.foes[Math.floor(this.rnd() * this.foes.length)], me = this.rnd() < 0.4;
+      const p = me ? h : pointOn(f.path, f.s + (f.hold ? 0 : FOES[f.kind].speed * 1.2), f.side); this.strikes.push({ id: this.id++, x: p.x, z: p.z, r: 2.3, t: 1.3 });
+    }
+    this.strikes = this.strikes.filter((q) => {
+      if ((q.t -= dt) > 0) return true; const h = this.hero; this.emit('bolt', { x: q.x, z: q.z, r: q.r });
+      for (const f of this.foes) if (f.hp > 0 && Math.hypot(f.x - q.x, f.z - q.z) - FOES[f.kind].r < q.r) { this.hit(f, 22 * this.scale, false, true); f.under = false; }
+      if (h.out <= 0 && Math.hypot(h.x - q.x, h.z - q.z) < q.r) { h.hp -= 55; if (h.hp <= 0) { h.out = 4; this.emit('out'); } }
+      return false;
+    });
+  }
   drop(x, z, value) {
     const lumps = Math.min(value, 9);
     for (let i = 0; i < lumps; i++) { const a = this.rnd() * 6.28, r = this.rnd() * 1.1, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, k = Math.min(1, (RADIUS + 0.5) / Math.hypot(px, pz));    // washes ashore if it fell in the sea
@@ -83,7 +126,8 @@ export class Sim {
   hit(foe, amount, quiet = true, big = false) {
     if (foe.hp <= 0) return;
     foe.hp -= amount; foe.hurt = 0.12; if (!quiet) this.emit('hurt', { x: foe.x, z: foe.z, amount: Math.round(amount), big, kind: foe.kind });
-    if (foe.hp <= 0) { this.kills++; this.score += FOES[foe.kind].amber * 10; this.drop(foe.x, foe.z, FOES[foe.kind].amber); this.emit('die', { x: foe.x, z: foe.z, kind: foe.kind, id: foe.id });
+    if (foe.hp <= 0) { this.kills++; this.score += FOES[foe.kind].amber * 10; this.drop(foe.x, foe.z, Math.ceil(FOES[foe.kind].amber * (this.on('fog') ? 1.5 : 1)));
+      if (foe.kind === 'brood') { for (let i = 0; i < 4; i++) this.born.push(this.spawn('wisp', foe.path, Math.max(0, foe.s - i * 0.5), (i % 2 ? 1 : -1) * (0.4 + i * 0.15), FOES.wisp.hp * this.scale)); this.total += 4; } this.emit('die', { x: foe.x, z: foe.z, kind: foe.kind, id: foe.id });
       this.combo = this.time - this.lastKill < 2.4 ? this.combo + 1 : 1; this.lastKill = this.time; this.bestCombo = Math.max(this.bestCombo, this.combo);
       if (this.combo % 10 === 0) { this.drop(this.hero.x, this.hero.z, 3); this.emit('combo', { n: this.combo }); } }
   }
@@ -95,7 +139,7 @@ export class Sim {
   useFlash() {
     if (this.flash > 0 || this.phase !== 'night') return false;
     this.flash = this.flashTime(); this.emit('flash');
-    for (const f of this.foes) { this.hit(f, 40 * (1 + this.wave * 0.18), false, true); f.slow = 2.5; }
+    for (const f of this.foes) { this.hit(f, 40 * (1 + this.wave * 0.18), false, true); f.slow = 2.5; f.under = false; f.beat = 0; }
     return true;
   }
   step(dt, input = { x: 0, z: 0 }) {
@@ -109,16 +153,16 @@ export class Sim {
       const lanes = PATHS.filter((p) => p.from <= this.wave);
       while (this.queue.length && this.queue[0].t <= this.clock) {
         const { kind } = this.queue.shift(), path = kind === 'undertow' ? lanes[0] : lanes[Math.floor(this.rnd() * lanes.length)], hp = FOES[kind].hp * this.scale;
-        this.foes.push({ id: this.id++, kind, path, s: 0, side: kind === 'undertow' ? 0 : (this.rnd() - 0.5) * 1.9, hp, max: hp, slow: 0, hurt: 0, x: 0, z: 0, dx: 0, dz: 0 });
+        this.foes.push(this.spawn(kind, path, 0, kind === 'undertow' ? 0 : (this.rnd() - 0.5) * 1.9, hp * (this.event === 'surge' ? 0.8 : 1)));
       }
       if (!this.queue.length && !this.foes.length) this.dawn();
     }
-    this.moveHero(dt, input); this.moveFoes(dt); this.moveShots(dt); this.runSites(dt); this.collect(dt);
-    this.foes = this.foes.filter((f) => f.hp > 0);
+    this.weather(dt); this.moveHero(dt, input); this.moveFoes(dt); this.moveShots(dt); this.runSites(dt); this.collect(dt);
+    this.foes = this.foes.filter((f) => f.hp > 0).concat(this.born); this.born = [];
   }
   dawn() {
     if (this.wave === LAST_WAVE && !this.endless) { this.phase = 'won'; this.score += this.hp * 50; this.emit('won'); return; }
-    this.phase = 'day'; this.rest = 12; this.hp = Math.min(this.maxHp, this.hp + 2); this.combo = 0; this.emit('dawn');
+    this.phase = 'day'; this.rest = 12; this.hp = Math.min(this.maxHp, this.hp + 2); this.combo = 0; this.strikes = []; this.plan(); this.emit('dawn');
     const pool = Object.keys(PERKS).filter((k) => this.perks[k] < PERKS[k].max && (k !== 'mend' || this.hp < 15)); this.choices = [];
     while (this.choices.length < 3) this.choices.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]);
   }
@@ -134,7 +178,7 @@ export class Sim {
     for (const s of this.sites) if (s.level) out(s.x, s.z, 0.75);
     const d = Math.hypot(h.x, h.z); if (d > RADIUS) { h.x *= RADIUS / d; h.z *= RADIUS / d; }
     h.zap -= dt; if (h.zap > 0) return;
-    const p = this.perks, reach = 5.6 + p.reach * 1.1, aim = this.foes.filter((f) => f.hp > 0 && f.s > 0.5).map((f) => [Math.hypot(f.x - h.x, f.z - h.z) - FOES[f.kind].r, f]).filter((q) => q[0] < reach).sort((a, b) => a[0] - b[0]).slice(0, 1 + p.multi);
+    const p = this.perks, reach = (5.6 + p.reach * 1.1) * this.sight(), aim = this.foes.filter((f) => this.seen(f) && f.s > 0.5).map((f) => [Math.hypot(f.x - h.x, f.z - h.z) - FOES[f.kind].r, f]).filter((q) => q[0] < reach).sort((a, b) => a[0] - b[0]).slice(0, 1 + p.multi);
     if (!aim.length) return;
     h.zap = 0.46 / (1 + 0.25 * p.haste); this.emit('shot', { x: aim[0][1].x, z: aim[0][1].z });
     for (const [, f] of aim) this.shots.push({ id: this.id++, x: h.x, z: h.z, tx: f.x, tz: f.z, foe: f, age: 0, crit: this.rnd() < p.crit * 0.15 });
@@ -147,7 +191,7 @@ export class Sim {
       if (d > go + 0.25) { q.x += q.dx * go; q.z += q.dz * go; return q.age < 2; }
       this.emit('strike', { x: q.tx, z: q.tz, crit: q.crit, dx: q.dx, dz: q.dz });
       const amount = damage * (q.crit ? 3 : 1); if (q.foe.hp > 0) this.hit(q.foe, amount, false, q.crit);
-      if (this.perks.blast) { const r = 1.3 + 0.35 * this.perks.blast; this.emit('blast', { x: q.tx, z: q.tz, r }); for (const f of this.foes) if (f !== q.foe && f.hp > 0 && Math.hypot(f.x - q.tx, f.z - q.tz) - FOES[f.kind].r < r) this.hit(f, amount * 0.5, false); }
+      if (this.perks.blast) { const r = 1.3 + 0.35 * this.perks.blast; this.emit('blast', { x: q.tx, z: q.tz, r }); for (const f of this.foes) if (f !== q.foe && this.seen(f) && Math.hypot(f.x - q.tx, f.z - q.tz) - FOES[f.kind].r < r) this.hit(f, amount * 0.5, false); }
       return false;
     });
   }
@@ -158,9 +202,14 @@ export class Sim {
       if (f.hp <= 0) continue;
       const def = FOES[f.kind];
       f.slow = Math.max(0, f.slow - dt); f.hurt = Math.max(0, f.hurt - dt);
-      f.s += def.speed * (f.slow ? 0.5 : 1) * dt; Object.assign(f, pointOn(f.path, f.s, f.side));
+      if (f.kind === 'diver' && (f.beat -= dt) <= 0) { f.under = !f.under; f.beat = f.under ? 2.4 : 2; this.emit(f.under ? 'dive' : 'surface', { x: f.x, z: f.z }); }
+      if (f.kind === 'snuffer') {
+        if (!f.hold && f.visits.length < 2) { const s = this.sites.find((q) => q.level && !(q.off > 0) && !f.visits.includes(q) && Math.hypot(q.x - f.x, q.z - f.z) < 4.9); if (s) { f.visits.push(s); f.hold = 6; f.prey = s; this.emit('douse', { x: s.x, z: s.z }); } }
+        if (f.hold) { f.hold = Math.max(0, f.hold - dt); f.prey.off = 0.25; }
+      }
+      f.s += f.hold ? 0 : def.speed * (f.slow ? 0.5 : 1) * (this.on('surge') ? 1.3 : 1) * dt; Object.assign(f, pointOn(f.path, f.s, f.side));
       if (f.s >= f.path.len) { f.hp = 0; this.hp = Math.max(0, this.hp - def.harm); this.emit('harm', { x: f.x, z: f.z }); if (!this.hp) { this.phase = 'lost'; this.emit('lost'); return; } continue; }
-      if (h.out <= 0 && Math.hypot(f.x - h.x, f.z - h.z) < def.r + 0.5) { h.hp -= (10 + def.harm * 5) * dt; if (h.hp <= 0) { h.out = 4; this.emit('out'); } }
+      if (h.out <= 0 && !f.under && Math.hypot(f.x - h.x, f.z - h.z) < def.r + 0.5) { h.hp -= (10 + def.harm * 5) * dt; if (h.hp <= 0) { h.out = 4; this.emit('out'); } }
     }
   }
   runSites(dt) {
@@ -178,14 +227,15 @@ export class Sim {
       }
       s.target = null;
       if (!s.level) continue;
-      const i = s.level - 1;
-      if (s.kind === 'lens') { let far = -1; for (const f of this.foes) if (f.hp > 0 && f.s > far && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < k.range[i]) { far = f.s; s.target = f; } if (s.target) this.hit(s.target, k.power[i] * dt); continue; }
+      if (s.off > 0) { s.off -= dt; continue; }
+      const i = Math.min(s.level, 3) - 1, power = powerOf(s.kind, s.level), range = k.range[i] * this.sight();
+      if (s.kind === 'lens') { let far = -1; for (const f of this.foes) if (this.seen(f) && f.s > far && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range) { far = f.s; s.target = f; } if (s.target) this.hit(s.target, power * dt); continue; }
       s.cool -= dt; if (s.cool > 0) continue;
-      if (s.kind === 'kiln') { s.cool = k.every; if (this.phase === 'night') this.drop(s.x + 1.7, s.z + 0.6, k.power[i]); continue; }
-      const near = this.foes.filter((f) => f.hp > 0 && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < k.range[i]);
+      if (s.kind === 'kiln') { s.cool = k.every; if (this.phase === 'night') this.drop(s.x + 1.7, s.z + 0.6, power); continue; }
+      const near = this.foes.filter((f) => (s.kind === 'bell' ? f.hp > 0 : this.seen(f)) && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range);
       if (!near.length) continue;
-      s.cool = k.every; this.emit(s.kind, { x: s.x, z: s.z, r: k.range[i] });
-      for (const f of near) if (s.kind === 'bell') this.hit(f, k.power[i], false); else { const heavy = f.kind === 'undertow' ? 0.15 : f.kind === 'hulk' ? 0.5 : 1; f.s = Math.max(0, f.s - k.power[i] * heavy); f.slow = 1.8; }
+      s.cool = k.every; this.emit(s.kind, { x: s.x, z: s.z, r: range });
+      for (const f of near) if (s.kind === 'bell') { this.hit(f, power, false); if (f.under) { f.under = false; f.beat = 2.6; } } else { const heavy = f.kind === 'undertow' ? 0.15 : f.kind === 'hulk' ? 0.5 : 1; f.s = Math.max(0, f.s - power * heavy); f.slow = 1.8; }
     }
   }
   collect(dt) {
@@ -214,7 +264,7 @@ export class Bot {
       }
       return { x: ux, z: uz }; };
     if (this.build) {
-      const s = sim.sites.filter((q) => sim.open(q) && q.level < 3).sort((a, b) => (sim.price(a) - a.paid) - (sim.price(b) - b.paid))[0];
+      const s = sim.sites.filter((q) => sim.open(q)).sort((a, b) => (sim.price(a) - a.paid) - (sim.price(b) - b.paid))[0];
       if (s && sim.amber >= sim.price(s) - s.paid) return go(s.x, s.z, 1.4);
     }
     const d = sim.drops.slice().sort((a, b) => Math.hypot(a.x - h.x, a.z - h.z) - Math.hypot(b.x - h.x, b.z - h.z))[0];
