@@ -6,6 +6,10 @@ float beamAt(vec3 w){ float d=length(w.xz); float a=abs(dot(w.xz/max(d,.01),uBea
 const made = []; let rich = true;                  // rich: fine surface detail; without it the same shapes and light cost a phone far less
 export const setRich = (on) => { rich = on; for (const m of made) m.needsUpdate = true; };
 const WIND = 'float sway=position.y*position.y; vec4 root=instanceMatrix*vec4(0.,0.,0.,1.); transformed.x+=sway*(.55*sin(uTime*1.7+root.x*.35+root.z*.2)+.25*sin(uTime*3.9+root.z*1.3)); transformed.z+=sway*.25*sin(uTime*2.3+root.x);';
+// Soldiers march in step and horses trot: the feet of every instance move here, not on the processor.
+const STEP = { march: 'float low=smoothstep(.42,.12,position.y); transformed.z+=sign(position.x)*.2*sin(uTime*9.)*low; transformed.y+=max(0.,sign(position.x)*cos(uTime*9.))*.1*low+.05*abs(sin(uTime*9.));', trot: 'float low=smoothstep(.8,.15,position.y),ph=uTime*15.+float(gl_InstanceID)*1.9; transformed.z+=sign(position.x)*sign(position.z)*.34*sin(ph)*low; transformed.y+=max(0.,cos(ph)*sign(position.x)*sign(position.z))*.16*low+.12*abs(sin(ph));' };
+// Masonry: courses of blocks with darker joints, drawn on every upright face.
+const BRICK = 'vec3 gn=abs(normalize(cross(dFdx(vP),dFdy(vP))));if(gn.y<.6){float row=vP.y/.3,id=floor(row);vec2 b=vec2((gn.x>gn.z?vP.z:vP.x)/.56+.5*mod(id,2.)+h2(vec2(id,3.))*.3,row);vec2 cell=floor(b),f=fract(b),w=fwidth(b)*1.2;float joint=smoothstep(.05+w.x,.02,min(f.x,1.-f.x))+smoothstep(.1+w.y,.03,min(f.y,1.-f.y));float far=clamp(1.6-max(w.x,w.y)*3.,0.,1.);diffuseColor.rgb*=mix(1.,(.84+.3*h2(cell))*(1.-.36*min(1.,joint)),far);}diffuseColor.rgb*=.93+.13*n2(vP.xy*3.+vP.z*2.);';
 const FLAP = { bird: 'float ph=instanceMatrix[3].x*.6; transformed.y+=pow(abs(position.x),1.25)*(.15+.42*sin(uTime*6.+ph)*smoothstep(-.35,.3,sin(uTime*.7+float(gl_InstanceID)*2.)));', moth: 'float w=abs(cos(uTime*13.+float(gl_InstanceID)*1.7)); transformed.y+=abs(position.x)*(1.-w)*1.3; transformed.x*=.25+.75*w;' };
 const DETAIL = `
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
@@ -14,22 +18,22 @@ const GRAIN = 'float grain=n2(vP.xy*4.5+vP.z*3.7)*.6+n2(vP.zy*vec2(11.,4.)+vP.x*
 const BUMP = 'vec3 bx=dFdx(-vViewPosition),by=dFdy(-vViewPosition),r1=cross(by,normal),r2=cross(normal,bx);float bd=dot(bx,r1)*faceDirection;normal=normalize(abs(bd)*normal-sign(bd)*(dFdx(grain)*r1+dFdy(grain)*r2)*.045);';
 const RELIEF = 'vec3 lw=vec3(.3,.59,.11);float q0=dot(texture2D(map,vMapUv).rgb,lw),qx=dot(texture2D(map,vMapUv+vec2(.0009,0.)).rgb,lw),qy=dot(texture2D(map,vMapUv+vec2(0.,.0009)).rgb,lw);normal=normalize(normal+(viewMatrix*vec4(q0-qx,0.,qy-q0,0.)).xyz*2.6);';      // paving stones and sand catch the light from the side
 export const lit = (options = {}, kind = '') => {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, ...options });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, ...options }), land = kind === 'ground' || kind === 'grass' || kind === 'field';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow; varying vec3 vW,vP; uniform float uTime;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow=glow; vP=position;${kind === 'grass' ? WIND : FLAP[kind] || ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGlow=glow; vP=position;${kind === 'grass' ? WIND : FLAP[kind] || STEP[kind] || ''}`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nvec4 wp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp=instanceMatrix*wp;\n#endif\nvW=(modelMatrix*wp).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying float vGlow; varying vec3 vW,vP; uniform float uTime,uDark,uFlash; uniform vec2 uBeam; uniform vec3 uRim; uniform sampler2D uPool; uniform float uFlick;${BEAM}${DETAIL}`)
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${kind === '' && rich ? GRAIN : ''}${kind === 'grass' ? 'diffuseColor.rgb*=mix(.55,1.06,smoothstep(0.,.32,vW.y))*(1.+.3*smoothstep(.55,.85,n2(vW.xz*.17+vec2(-uTime*.6,-uTime*.22))));' : ''}${kind === 'ground' ? 'diffuseColor.rgb*=.82+.2*n2(vW.xz*7.)+.12*n2(vW.xz*19.); float wash=.5+.5*sin(uTime*.62+n2(vW.xz*.22)*7.); float wet=smoothstep(-.14-.2*(1.-wash),-.34-.2*(1.-wash),vW.y+.05*n2(vW.xz*1.6)); diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.6,.62),wet); float sand=smoothstep(-.02,-.12,vW.y); diffuseColor.rgb*=1.+sand*(1.-wet)*.07*sin(vW.x*3.1+vW.z*5.3+4.*n2(vW.xz*.5));' : ''}${kind === 'ground' || kind === 'grass' ? 'diffuseColor.rgb*=mix(1.,.66,smoothstep(.5,.72,n2(vW.xz*.11+vec2(uTime*.05,uTime*.02)))*(1.-uDark));' : ''}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${kind === '' && rich ? GRAIN : ''}${kind === 'stone' ? BRICK : ''}${kind === 'field' ? 'diffuseColor.rgb*=.86+.16*n2(vW.xz*6.)+.1*n2(vW.xz*17.);' : ''}${kind === 'grass' ? 'diffuseColor.rgb*=mix(.55,1.06,smoothstep(0.,.32,vW.y))*(1.+.3*smoothstep(.55,.85,n2(vW.xz*.17+vec2(-uTime*.6,-uTime*.22))));' : ''}${kind === 'ground' ? 'diffuseColor.rgb*=.82+.2*n2(vW.xz*7.)+.12*n2(vW.xz*19.); float wash=.5+.5*sin(uTime*.62+n2(vW.xz*.22)*7.); float wet=smoothstep(-.14-.2*(1.-wash),-.34-.2*(1.-wash),vW.y+.05*n2(vW.xz*1.6)); diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.6,.62),wet); float sand=smoothstep(-.02,-.12,vW.y); diffuseColor.rgb*=1.+sand*(1.-wet)*.07*sin(vW.x*3.1+vW.z*5.3+4.*n2(vW.xz*.5));' : ''}${land ? 'diffuseColor.rgb*=mix(1.,.66,smoothstep(.5,.72,n2(vW.xz*.11+vec2(uTime*.05,uTime*.02)))*(1.-uDark));' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${kind === 'ground' ? '\nroughnessFactor=mix(roughnessFactor,.22,wet*.85);' : ''}`)
-      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${kind === 'grass' ? '\nnormal=normalize(vNormal);' : !rich ? '' : kind === 'ground' ? RELIEF : kind === '' ? BUMP : ''}`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>${kind === 'grass' ? '\nnormal=normalize(vNormal);' : !rich ? '' : kind === 'ground' || kind === 'field' ? RELIEF : kind === '' ? BUMP : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         float fr=pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6);
-        totalEmissiveRadiance+=uRim*fr*(diffuseColor.rgb*.8+.12)*${kind === 'ground' || kind === 'grass' ? '0.' : kind === 'mist' ? '2.6' : '1.'};
+        totalEmissiveRadiance+=uRim*fr*(diffuseColor.rgb*.8+.12)*${land ? '0.' : kind === 'mist' ? '2.6' : '1.'};
         totalEmissiveRadiance+=diffuseColor.rgb*vGlow*mix(.75,2.6,uDark);
-        totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.78,.42)*beamAt(vW)*${kind === 'ground' || kind === 'grass' ? '.85' : '.8'};
-        totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uPool,vW.xz/64.+.5).rgb*exp(-max(vW.y-.6,0.)*.5)*uDark*uFlick*${kind === 'ground' || kind === 'grass' ? '1.15' : '.7'};`);
+        totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.78,.42)*beamAt(vW)*${land ? '.85' : '.8'};
+        totalEmissiveRadiance+=diffuseColor.rgb*texture2D(uPool,vW.xz/64.+.5).rgb*exp(-max(vW.y-.6,0.)*.5)*uDark*uFlick*${land ? '1.15' : '.7'};`);
   };
   m.customProgramCacheKey = () => 'tide' + kind + rich; made.push(m); return m;
 };

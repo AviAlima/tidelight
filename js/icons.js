@@ -1,4 +1,5 @@
 // Small drawn icons, as SVG path markup shared by the page and the labels in the world.
+import { VALLEY } from './pick.js';
 const G = '#ffb92e', D = '#0b2635';
 export const ICONS = {
   gem: `<path d="M6 3h12l5 7-11 12L1 10z" fill="#ff9d12"/><path d="M6 3h12l5 7H1z" fill="#ffe08a"/><path d="M8 10h8l-4 12z" fill="#ffc64d"/>`,
@@ -25,5 +26,23 @@ export const ICONS = {
   sound: `<path d="M3 9v6h4l6 5V4L7 9z" fill="#fff"/><path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" stroke="#fff" stroke-width="2" fill="none" class="waves"/>`,
   pause: `<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="#fff"/>`,
 };
+const COIN = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#c47a08"/><circle cx="${x}" cy="${y - r * 0.1}" r="${r * 0.88}" fill="#ffc83d"/><circle cx="${x}" cy="${y - r * 0.1}" r="${r * 0.6}" fill="none" stroke="#fff0b8" stroke-width="${r * 0.16}"/>`;
+if (VALLEY) Object.assign(ICONS, {
+  gem: COIN(12, 12, 11),
+  light: `<path d="M3 8h4v3h2V8h6v3h2V8h4v14H3z" fill="#e8cf9c"/><path d="M9 22v-5a3 3 0 0 1 6 0v5z" fill="#6b3f22"/><path d="M2 8l3-6 3 6zM16 8l3-6 3 6z" fill="#2ea39a"/><path d="M12 8V1l5 2-5 2z" fill="#f0573f"/>`,
+  tower: `<path d="M7 10h10l1 13H6z" fill="#e8cf9c"/><path d="M5 5h3v2h2V5h4v2h2V5h3v6H5z" fill="#a06a3c"/><path d="M12 13v6" stroke="#6b3f22" stroke-width="2.500"/><path d="M14 1c4 0 7 3 8 7" stroke="#f0573f" stroke-width="2" fill="none"/><path d="M12 8l8-6" stroke="${G}" stroke-width="2"/>`,
+  ballista: `<path d="M2 9C6 3 18 3 22 9" stroke="#f0573f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M2 9l10 9L22 9" stroke="#f6e7c8" stroke-width="1.300" fill="none"/><path d="M12 5v18" stroke="#a06a3c" stroke-width="4"/><path d="M12 0l4 6H8z" fill="#c9d3e0"/>`,
+  catapult: `<circle cx="6" cy="19.500" r="3.500" fill="#a06a3c"/><circle cx="18" cy="19.500" r="3.500" fill="#a06a3c"/><path d="M3 16h18" stroke="#6b3f22" stroke-width="3"/><path d="M15 16 6 6" stroke="#c98a4e" stroke-width="3"/><circle cx="6" cy="5" r="4" fill="#b9b1a4"/><path d="M14 16l3-8" stroke="#c98a4e" stroke-width="2.500"/>`,
+  warhorn: `<path d="M22 3c0 12-8 18-18 18l-2-3c8 0 12-5 12-13z" fill="#f3e8d0"/><path d="M22 3c1 3-5 5-8 2 1-3 6-4 8-2z" fill="#a8590a"/><path d="M9 16l3 4M15 11l4 3" stroke="${G}" stroke-width="2.500"/>`,
+  mill: `<path d="M8 10h8l2 13H6z" fill="#f0dcb0"/><path d="M7 10c1-4 9-4 10 0z" fill="#d9743c"/><path d="M12 9 5 2M12 9l7-7M12 9l-7 7M12 9l7 7" stroke="#fff6e0" stroke-width="3.500"/><circle cx="12" cy="9" r="2.200" fill="${G}"/>`,
+  drill: `<path d="M12 1l9 3v8c0 6-4 9-9 11-5-2-9-5-9-11V4z" fill="#2ea39a"/><path d="M12 5v13M8 9l4-4 4 4M8 14l4-4 4 4" stroke="#fff0b8" stroke-width="2.200" fill="none"/>`,
+  surge: `<path d="M3 9v9c0 3 18 3 18 0V9z" fill="#c23c2c"/><ellipse cx="12" cy="9" rx="9" ry="3.500" fill="#f6e7c8"/><path d="M4 12l4 7 4-7 4 7 4-7" stroke="${G}" stroke-width="1.500" fill="none"/><path d="M5 1l6 7M19 1l-6 7" stroke="#a06a3c" stroke-width="2.200"/>`,
+  rain: COIN(7, 7, 5.5) + COIN(17, 11, 5.5) + COIN(8, 18, 5.5),
+  storm: `<path d="M8 9l6-2 6 4 1 7-6 5-8-2-3-7z" fill="#b9b1a4"/><path d="M8 9l6-2 6 4-7 2z" fill="#e0d9cc"/><path d="M2 1l4 5M8 0l3 5M1 8l3 2" stroke="#f0573f" stroke-width="2"/>`,
+  spark: `<path d="M4 1v13M12 1v13M20 1v13" stroke="${G}" stroke-width="2.500"/><path d="M1 12l3 8 3-8zM9 14l3 9 3-9zM17 12l3 8 3-8z" fill="#f0573f"/>`,
+  reach: `<path d="M6 2c10 3 13 13 12 20" stroke="#a06a3c" stroke-width="3" fill="none"/><path d="M6 2l12 20" stroke="#f6e7c8" stroke-width="1.300"/><path d="M4 19 17 9" stroke="#c98a4e" stroke-width="2.500"/><path d="M21 5l-2 8-5-5z" fill="${G}"/>`,
+  swift: `<path d="M5 3v9a7 7 0 0 0 14 0V3h-4v9a3 3 0 0 1-6 0V3z" fill="#c9d3e0"/><path d="M7 5v2M7 10v2M17 5v2M17 10v2" stroke="#3b4250" stroke-width="1.800"/>`,
+  magnet: `<path d="M8 6h8l4 9c1 5-2 8-8 8s-9-3-8-8z" fill="#a8693f"/><path d="M8 6 6 1h12l-2 5z" fill="#c98a4e"/><path d="M7 6h10" stroke="${G}" stroke-width="2.500"/>` + COIN(12, 15, 4),
+});
 export const svg = (k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="48" height="48">${ICONS[k]}</svg>`;
 export const image = (k) => { const i = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(svg(k))}`; return i; };

@@ -3,17 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Tidelight - שומר המגדלור</title>
-<meta name="description" content="הגנו על המגדלור עד הבוקר.">
+<title>Tidelight ו-Hawkmere - שני עולמות</title>
+<meta name="description" content="שני עולמות להגן עליהם: מגדלור בלב הים, וטירה בעמק.">
 <meta name="theme-color" content="#0d2233">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&display=swap">
 <link rel="stylesheet" href="./style.css">
+<link rel="preload" as="image" href="./media/tide.jpg"><link rel="preload" as="image" href="./media/kingdom.jpg">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="modulepreload" href="./vendor/three.module.min.js"><link rel="modulepreload" href="./js/main.js"><link rel="modulepreload" href="./js/sim.js"><link rel="modulepreload" href="./js/tide-rules.js"><link rel="modulepreload" href="./js/kingdom-rules.js"><link rel="modulepreload" href="./js/pick.js"><link rel="modulepreload" href="./js/words.js"><link rel="modulepreload" href="./js/models.js"><link rel="modulepreload" href="./js/gfx.js"><link rel="modulepreload" href="./js/look.js"><link rel="modulepreload" href="./js/fx.js"><link rel="modulepreload" href="./js/icons.js"><link rel="modulepreload" href="./js/intro.js"><link rel="modulepreload" href="./js/audio.js">
 </head>
-<body data-screen="title">
+<body data-screen="home">
 <canvas id="view" aria-label="המשחק"></canvas>
 <div id="labels" aria-hidden="true"></div><div id="vignette"></div><div id="flashfx"></div>
 
@@ -35,16 +37,14 @@
 <div id="corner"><button id="pause" aria-label="השהיה" data-icon="pause"></button><button id="mute" aria-label="השתקה" data-icon="sound"></button></div>
 <div id="choose"><h2>בחרו שיפור לשומר</h2><div id="cards"></div></div>
 
-<section id="title" class="screen">
-  <div><h1>Tidelight</h1><p class="sub">שומר המגדלור</p></div>
-  <div class="foot"><p>עם רדת הלילה עולים יצורי ערפל מהים. אספו ענבר, בנו סביב המגדלור, והחזיקו עשרה לילות.</p>
-  <button id="play" class="big">מתחילים</button><button class="look flat"></button>
-  <p class="keys"><span class="pc">חצים או WASD לתנועה, רווח להבזק, Enter ללילה, P להשהיה</span><span class="ph">גוררים אצבע על המסך כדי לזוז</span></p>
-  <p id="best"></p></div>
-</section>
+<main id="home" data-pick="" data-lean="">
+  <button class="world tide" data-world="tide"><video muted loop playsinline autoplay preload="auto" poster="./media/tide.jpg" src="./media/tide.mp4" tabindex="-1" aria-hidden="true"></video><span class="veil"></span><span class="tag"><b>Tidelight</b><em>שומר המגדלור</em><small>לילה, ים, ויצורי ערפל שעולים מהגלים</small><small class="best"></small></span></button>
+  <button class="world kingdom" data-world="kingdom"><video muted loop playsinline autoplay preload="auto" poster="./media/kingdom.jpg" src="./media/kingdom.mp4" tabindex="-1" aria-hidden="true"></video><span class="veil"></span><span class="tag"><b>Hawkmere</b><em>שומר העמק</em><small>סוס, קשת, וצבא שלם בדרך אל הטירה</small><small class="best"></small></span></button>
+  <i class="seam"></i><h1>בחרו עולם</h1><p class="wait" aria-live="polite">נכנסים</p>
+</main>
 <section id="intro"><div id="cut"></div><button id="skip">דלג ⏭&#xFE0E;</button><div id="finger"><i></i></div><div class="strip"><p id="caption" aria-live="polite"></p><div id="beats"></div></div></section>
-<section id="paused" class="screen"><h2>הפסקה</h2><button id="resume" class="big">ממשיכים</button><button id="restart" class="flat">מתחילים מחדש</button><button class="look flat"></button></section>
-<section id="result" class="screen"><h2 id="rtitle"></h2><p id="rsub"></p><p id="rused"></p><div id="rstats"></div><button id="more" class="big">עוד 3 פסילות</button><button id="again" class="big">משחק חדש</button><button id="endless" class="flat">ממשיכים ללילות בלי סוף</button></section>
-<script type="module" src="./js/main.js"></script>
+<section id="paused" class="screen"><h2>הפסקה</h2><button id="resume" class="big">ממשיכים</button><button id="restart" class="flat">מתחילים מחדש</button><button class="worlds flat">לבחירת עולם</button><button class="look flat"></button></section>
+<section id="result" class="screen"><h2 id="rtitle"></h2><p id="rsub"></p><p id="rused"></p><p id="best"></p><div id="rstats"></div><button id="more" class="big">עוד 3 פסילות</button><button id="again" class="big">משחק חדש</button><button id="endless" class="flat">ממשיכים ללילות בלי סוף</button><button class="worlds flat">לבחירת עולם</button></section>
+<script type="module" src="./js/home.js"></script>
 </body>
 </html>

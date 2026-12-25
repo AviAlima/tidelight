@@ -179,3 +179,4 @@ export const flower = () => bake([[cap(0.014, 0.2, 5), 0x3f8f56, [0, 0.12, 0]], 
 export const pebble = () => bake([[stone(0.16, 3), [0x9b8f80, 0xe0d4c0]]], 0.9);
 export const starfish = () => bake(around(5, (a) => [[cap(0.055, 0.2, 8), [0xc7452f, 0xff8a62], [Math.cos(a) * 0.12, 0.03, Math.sin(a) * 0.12], [0, -a, Math.PI / 2], [0.6, 1, 1]]]), 0.95);
 export const gem = () => { const g = new THREE.CylinderGeometry(0.13, 0.25, 0.2, 7).toNonIndexed(), d = new THREE.CylinderGeometry(0.25, 0.02, 0.32, 7).toNonIndexed(); g.computeVertexNormals(); d.computeVertexNormals(); return bake([[g, 0xffc04a, [0, 0.1, 0], [0, 0, 0], [1, 1, 1], 0.55], [d, [0xe06a00, 0xffa51f], [0, -0.16, 0], [0, 0, 0], [1, 1, 1], 0.55]]); };
+export { few, ball, cap, cyl, ringG, lathe, tube, stone, rbox, around };

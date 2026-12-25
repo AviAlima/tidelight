@@ -1,6 +1,11 @@
-# Tidelight
+# Tidelight and Hawkmere
 
-A lighthouse, ten nights, and mist creatures that climb out of the sea. An original base-defence game for computer and phone; the interface is in Hebrew.
+Two original base-defence worlds in one game, for computer and phone; the interface is in Hebrew. The opening screen shows a moving peek into both. Pick one, watch its short film or skip it, and play.
+
+- **Tidelight:** a lighthouse, ten nights, and mist creatures that climb out of the sea.
+- **Hawkmere:** a castle in a green valley, ten waves, and an army marching up three roads in ranks. You are an archer on horseback.
+
+## Tidelight
 
 Collect the amber they drop, stand still beside a circle to build there (walk away before it is done and the amber comes back), and keep the light on until morning.
 
@@ -13,16 +18,30 @@ Collect the amber they drop, stand still beside a circle to build there (walk aw
 - **Sand diver:** swims under the sand, where only the bell and the flash reach it.
 - **Mist mother:** bursts into four wisps.
 - **Snuffer:** stops beside a building and puts it out until it is chased off.
-- **Night events:** thick fog, a strong current, amber rain or a lightning storm, announced the day before (`EVENTS` in `js/sim.js`).
+- **Night events:** thick fog, a strong current, amber rain or a lightning storm, announced the day before (`EVENTS` in `js/tide-rules.js`).
 - **Buildings** can be upgraded without limit; past level 3 each step costs more.
-- **Upgrades:** after each night, pick one of three (`PERKS` in `js/sim.js`).
+- **Upgrades:** after each night, pick one of three (`PERKS` in `js/tide-rules.js`).
 - **Streaks:** kills in quick succession build a streak; every tenth pays bonus amber.
 - **Strikes:** when the light goes out the same night starts again, with everything built still standing. Three strikes end the game; three more can be taken once. Records are kept apart: without a strike, with strikes, and with the extra three.
 - **Flash:** the lighthouse itself hits everything on the island, then recharges.
 
-A short film opens every game started from the title screen (`js/intro.js`) and can be skipped; it runs the real rules with a scripted keeper.
+## Hawkmere
 
-Two looks, switched from the title and pause screens: *smooth* (the default on touch screens: less grass, no fine surface grain, smaller shadows) and *maximum*. The scene never drops below 1.6 pixels per point, and building labels are page elements so they stay sharp.
+The same loop with its own rules (`js/kingdom-rules.js`), score book, film and music.
+
+- **Arrow tower:** two to four archers who each pick a different soldier.
+- **Ballista:** a bolt that goes through a whole rank and through armour.
+- **Catapult:** a boulder that lands on a crowd.
+- **War horn:** drives soldiers back and slows them.
+- **Mill:** makes coins, wave or no wave.
+- **The army:** pikemen, riders, armoured shield bearers, torch bearers who shut a building down, captains who hurry whoever is beside them, battering rams, and the warlord.
+- **Volley:** arrows from the castle on every soldier in the valley. Riding through soldiers tramples them.
+
+## Both
+
+A film opens every game (`js/intro.js`) and can be skipped; it runs the real rules with a scripted player.
+
+Two looks, switched from the pause screen: *smooth* (the default on touch screens: less grass, no fine surface grain, smaller shadows) and *maximum*. The scene never drops below 1.6 pixels per point, and building labels are page elements so they stay sharp.
 
 ## Controls
 
@@ -32,21 +51,27 @@ Arrows or `WASD` to move, `Space` flash, `Enter` start the night, `P` pause, `M`
 
     npm start        # python3 -m http.server 8124, then open http://localhost:8124
 
-No build step, nothing to install. `?bot` lets a scripted player play.
+No build step, nothing to install. `?bot&world=tide` or `?bot&world=kingdom` lets a scripted player play.
 
 ## Code
 
 | File | Role |
 | --- | --- |
-| `js/sim.js` | All the rules, with no rendering. Difficulty lives in `waveConfig`, `FOES` and `KINDS`. |
-| `js/main.js` | Loop, input, island, effects and screens |
+| `js/home.js` | The opening screen. It loads neither the engine nor the game, so it shows at once |
+| `js/pick.js` | Which world this page plays; one visit plays one world |
+| `js/sim.js` | How a game runs, with no rendering |
+| `js/tide-rules.js`, `js/kingdom-rules.js` | Each world's roads, buildings, foes, events and difficulty |
+| `js/words.js` | Each world's texts |
+| `js/main.js` | Loop, input, effects and screens |
 | `js/intro.js` | The opening film: its scenes, captions and camera |
-| `js/models.js` | Characters and buildings |
-| `js/world.js` | Ground, sea, plants and weather |
+| `js/models.js`, `js/world.js` | The island: characters, buildings, ground, sea and weather |
+| `js/kingdom.js`, `js/valley.js` | The valley: archer, army, castle, buildings, ground, river and forest |
 | `js/gfx.js` | Materials, environment light and bloom |
 | `js/fx.js` | Particles, shockwaves and damage numbers |
 | `js/icons.js` | Drawn icons |
 | `js/audio.js` | Synthesised sound and music |
+
+`media/` holds the two looping peeks, recorded from the films.
 
 `npm run balance` plays whole games with scripted players: standing still or never building should lose, building should win.
 
