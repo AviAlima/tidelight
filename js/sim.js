@@ -36,6 +36,7 @@ const SITES = [
   ['lens', 4.6, 8.8, 1], ['bell', -1.4, 13.2, 1], ['kiln', -6, 4.6, 1], ['horn', -4.8, 9, 2],
   ['lens', -9.6, -1.6, 3], ['bell', -14.4, -2.6, 3], ['horn', -6.4, -7.6, 4],
   ['lens', 10, -6.4, 6], ['bell', 14.6, 2, 6], ['horn', 6.4, -0.4, 7], ['kiln', 7, 4.4, 4],
+  ['lens', 5.4, 13, 2], ['lens', -5.6, 0.2, 3], ['lens', -11.5, -8.8, 5], ['lens', 10.6, 0.4, 7],
 ];
 export const FOES = {
   wisp: { hp: 16, speed: 1.75, harm: 1, amber: 1, r: 0.45 },
@@ -95,7 +96,13 @@ export class Sim {
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   open(site) { return site.from <= Math.max(1, this.phase === 'day' ? this.wave + 1 : this.wave); }
   price(site) { return costOf(site.kind, site.level); }
-  nightNow() { if (this.phase === 'day' && !this.choices) this.rest = 0; }     // an upgrade has to be picked first
+  ticks(kiln) { return this.rest > kiln.cool ? 1 + Math.floor((this.rest - kiln.cool) / KINDS.kiln.every) : 0; }
+  owed() { return this.phase === 'day' ? this.sites.reduce((sum, s) => sum + (s.kind === 'kiln' && s.level ? this.ticks(s) * powerOf('kiln', s.level) : 0), 0) : 0; }
+  nightNow() {                            // an upgrade has to be picked first; skipping the wait pays what the kilns would have made
+    if (this.phase !== 'day' || this.choices || this.rest <= 0) return;
+    const n = this.owed(); for (const s of this.sites) if (s.kind === 'kiln' && s.level) s.cool += this.ticks(s) * KINDS.kiln.every - this.rest;
+    this.rest = 0; if (n) { this.amber += n; this.gathered += n; this.score += n; this.emit('skip', { n }); }
+  }
   plan() {                                // boss nights stay clean; every event is seen once before any repeats
     const n = this.wave + 1; this.event = null; if (n < 3 || n % 5 === 0) return;
     if (!this.bag.length) { const all = Object.keys(EVENTS); while (all.length) this.bag.push(all.splice(Math.floor(this.rnd() * all.length), 1)[0]); }
@@ -230,8 +237,9 @@ export class Sim {
       if (s.off > 0) { s.off -= dt; continue; }
       const i = Math.min(s.level, 3) - 1, power = powerOf(s.kind, s.level), range = k.range[i] * this.sight();
       if (s.kind === 'lens') { let far = -1; for (const f of this.foes) if (this.seen(f) && f.s > far && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range) { far = f.s; s.target = f; } if (s.target) this.hit(s.target, power * dt); continue; }
+      if (s.kind === 'kiln' && this.choices) continue;      // the day stands still while an upgrade is being picked
       s.cool -= dt; if (s.cool > 0) continue;
-      if (s.kind === 'kiln') { s.cool = k.every; if (this.phase === 'night') this.drop(s.x + 1.7, s.z + 0.6, power); continue; }
+      if (s.kind === 'kiln') { s.cool = k.every; this.drop(s.x + 1.7, s.z + 0.6, power); continue; }
       const near = this.foes.filter((f) => (s.kind === 'bell' ? f.hp > 0 : this.seen(f)) && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range);
       if (!near.length) continue;
       s.cool = k.every; this.emit(s.kind, { x: s.x, z: s.z, r: range });

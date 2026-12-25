@@ -7,7 +7,7 @@ Collect the amber they drop, stand still beside a circle to build there, and kee
 - **Lens:** a steady beam on the creature closest to the lighthouse.
 - **Bell:** a wave that hits everything around it.
 - **Foghorn:** pushes creatures back down the path and slows them.
-- **Kiln:** makes amber through the night.
+- **Kiln:** makes amber day and night. Starting the night early pays what it would have made in the time you skipped.
 - **Arrows:** the keeper shoots glowing amber arrows at whatever comes near.
 - **Sand diver:** swims under the sand, where only the bell and the flash reach it.
 - **Mist mother:** bursts into four wisps.
