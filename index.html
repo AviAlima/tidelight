@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tidelight - שומר המגדלור</title>
+<meta name="description" content="הגנו על המגדלור עד הבוקר.">
+<meta name="theme-color" content="#0d2233">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body data-screen="title">
+<canvas id="view" aria-label="המשחק"></canvas>
+<div id="vignette"></div><div id="flashfx"></div>
+
+<div id="hud">
+  <div class="stat"><i class="gem"></i><b id="amber">20</b></div>
+  <div id="mid"><b id="wave"></b><div id="bar"><i id="fill"></i></div></div>
+  <div class="stat"><b id="hp">20</b><i class="lamp"></i></div>
+</div>
+<div id="banner" aria-live="polite"></div>
+<div id="hint"></div>
+<button id="night" class="pill">להתחיל את הלילה</button>
+<button id="flash" aria-label="הבזק המגדלור"><span>הבזק</span><small>רווח</small></button>
+<div id="stick"><i></i></div>
+<div id="corner"><button id="mute" aria-label="השתקה">♪</button><button id="pause" aria-label="השהיה">II</button></div>
+
+<section id="title" class="screen">
+  <h1>Tidelight</h1><p class="sub">שומר המגדלור</p>
+  <p>עם רדת הלילה עולים יצורי ערפל מהים. אספו ענבר, בנו סביב המגדלור, והחזיקו עשרה לילות.</p>
+  <button id="play" class="big">מתחילים</button>
+  <p class="keys">מחשב: חצים או WASD לתנועה, רווח להבזק, Enter ללילה, P להשהיה<br>טלפון: גוררים אצבע על המסך</p>
+  <p id="best"></p>
+</section>
+<section id="paused" class="screen"><h2>הפסקה</h2><button id="resume" class="big">ממשיכים</button><button id="restart" class="flat">מתחילים מחדש</button></section>
+<section id="result" class="screen"><h2 id="rtitle"></h2><p id="rsub"></p><button id="again" class="big">משחק חדש</button><button id="endless" class="flat">ממשיכים ללילות בלי סוף</button></section>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
