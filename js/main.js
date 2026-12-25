@@ -107,6 +107,10 @@ const handle = (e) => {
   else if (e.type === 'build') { const v = sites.find((q) => q.site === e.site); v.age = 0; }
   else if (e.type === 'loose') { const v = sites.find((q) => q.site === e.site); if (v) { v.ring = 1; fx.burst(e.site.x + Math.sin(e.site.aim) * 1.1, 2.6, e.site.z + Math.cos(e.site.aim) * 1.1, 0xffd27a, 4, 1.6, 0.32); } }
   else if (e.type === 'skip') { fx.number(sim.hero.x, 2.6, sim.hero.z, `+${e.n}`, 'heavy'); fx.burst(sim.hero.x, 1.2, sim.hero.z, 0xffb02e, 26, 5, 0.4); audio.play('pick', 4); bump('amber'); }
+  else if (e.type === 'refund') {
+    const p = hero.position; for (let i = 0; i < Math.min(12, e.n); i++) fx.sparks.add({ x: e.x + Math.random() - 0.5, y: 0.6, z: e.z + Math.random() - 0.5, vx: (p.x - e.x) * 3, vz: (p.z - e.z) * 3, vy: 2.6 + Math.random(), g: 12, drag: 0, c: [3, 1.6, 0.3], s: 0.5, life: 0.36 });
+    fx.number(p.x, 2.6, p.z, `+${e.n}`); audio.play('pick', 2); bump('amber');
+  }
   else if (e.type === 'combo') { banner(`רצף ${e.n}! בונוס ענבר`); kick = Math.max(kick, 0.5); fx.ring(sim.hero.x, sim.hero.z, 4, 0xffd45c, 0.6); }
   else if (e.type === 'perk') { banner(PERKS[e.key].name); fx.ring(sim.hero.x, sim.hero.z, 3.5, 0xffd45c, 0.7); fx.burst(sim.hero.x, 1.2, sim.hero.z, 0xffd45c, 40, 6, 0.45); if (e.key === 'mend') bump('hp'); drawPerks(); }
   else if (e.type === 'harm') { shake = 0.55; fx.burst(e.x, 1, e.z, 0xff5a3c, 26, 6, 0.5); $('hurt').animate([{ opacity: 1 }, { opacity: 0 }], 600); bump('hp'); }

@@ -2,7 +2,7 @@
 
 A lighthouse, ten nights, and mist creatures that climb out of the sea. An original base-defence game for computer and phone; the interface is in Hebrew.
 
-Collect the amber they drop, stand still beside a circle to build there, and keep the light on until morning.
+Collect the amber they drop, stand still beside a circle to build there (walk away before it is done and the amber comes back), and keep the light on until morning.
 
 - **Lens:** a steady beam on the creature closest to the lighthouse.
 - **Bell:** a wave that hits everything around it.

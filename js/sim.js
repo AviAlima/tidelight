@@ -244,6 +244,9 @@ export class Sim {
         s.meter = Math.min(s.meter, 1);
         if (s.paid >= cost) { s.level++; s.paid = 0; this.emit('build', { site: s }); }
       }
+      if (s.paid && (h.out > 0 || Math.hypot(h.x - s.x, h.z - s.z) >= 1.7)) {      // walked away before it was finished: the amber comes back
+        this.amber += s.paid; this.emit('refund', { x: s.x, z: s.z, n: s.paid }); s.paid = 0; s.meter = 0;
+      }
       s.target = null;
       if (!s.level) continue;
       if (s.off > 0) { s.off -= dt; continue; }
