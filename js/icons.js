@@ -4,6 +4,7 @@ export const ICONS = {
   gem: `<path d="M6 3h12l5 7-11 12L1 10z" fill="#ff9d12"/><path d="M6 3h12l5 7H1z" fill="#ffe08a"/><path d="M8 10h8l-4 12z" fill="#ffc64d"/>`,
   light: `<path d="M9 9h6l2 13H7z" fill="#fff0d8"/><path d="M8.300 13h7.400l.6 4H7.700z" fill="#f0573f"/><path d="M8.500 4h7v5h-7z" fill="${G}"/><path d="M12 .5 16.500 4h-9z" fill="#f0573f"/><path d="M8 6.500 0 3v7zM16 6.500 24 3v7z" fill="#ffe08a" opacity=".7"/>`,
   lens: `<circle cx="12" cy="10" r="8" fill="#9ff0ee" stroke="${G}" stroke-width="3"/><path d="M8 9a5 5 0 0 1 5-4" stroke="#fff" stroke-width="2" fill="none"/><path d="M10 19h4l2 4H8z" fill="#a8693f"/>`,
+  bow: `<path d="M5 3c10 2 14 8 16 16" stroke="#f0573f" stroke-width="3.500" fill="none" stroke-linecap="round"/><path d="M5 3l16 16" stroke="#f6e7c8" stroke-width="1.500"/><path d="M6 20 17 8" stroke="#a8693f" stroke-width="3"/><path d="M20 4l-1.500 7L13 6z" fill="${G}"/>`,
   bell: `<path d="M12 2c5 0 6 4 6 9 0 3 3 5 3 7H3c0-2 3-4 3-7 0-5 1-9 6-9z" fill="${G}"/><circle cx="12" cy="20.500" r="2.500" fill="#a8590a"/><path d="M9 6c-1 2-1 4-1 6" stroke="#fff3c4" stroke-width="2" fill="none"/>`,
   horn: `<path d="M2 10h5l12-7v18L7 15H2z" fill="#f0573f"/><path d="M19 3c4 4 4 14 0 18z" fill="${G}"/><path d="M4 15h4l1 6H5z" fill="#2f8d92"/>`,
   kiln: `<path d="M2 21C2 9 7 5 12 5s10 4 10 16z" fill="#d0664a"/><path d="M7 21c0-6 2-9 5-9s5 3 5 9z" fill="#ffd45c"/><path d="M12 14c3 3 2 7 0 7s-3-3 0-7z" fill="#ff7a1c"/><path d="M14 1h4v6h-4z" fill="#a34831"/>`,

@@ -27,6 +27,7 @@ export const KINDS = {
   lens: { name: 'עדשה', cost: [15, 35, 70], range: [6.5, 7.5, 8.5], power: [11, 23, 44] },
   bell: { name: 'פעמון', cost: [20, 45, 90], range: [4.6, 5.2, 6], power: [13, 27, 52], every: 1.6 },
   horn: { name: 'צופר ערפל', cost: [20, 40, 75], range: [5.5, 6.5, 7.5], power: [2, 2.8, 3.6], every: 3.2 },
+  bow: { name: 'מגדל חצים', cost: [15, 30, 60], range: [6.5, 7.3, 8.2], power: [9, 18, 34], every: 0.85 },
   kiln: { name: 'כבשן ענבר', cost: [25, 50, 90], range: [0, 0, 0], power: [1, 2, 4], every: 2.6 },
 };
 // Past level 3 a building keeps its shape but can always be made stronger, so amber never runs out of uses.
@@ -37,6 +38,7 @@ const SITES = [
   ['lens', -9.6, -1.6, 3], ['bell', -14.4, -2.6, 3], ['horn', -6.4, -7.6, 4],
   ['lens', 10, -6.4, 6], ['bell', 14.6, 2, 6], ['horn', 6.4, -0.4, 7], ['kiln', 7, 4.4, 4],
   ['lens', 5.4, 13, 2], ['lens', -5.6, 0.2, 3], ['lens', -11.5, -8.8, 5], ['lens', 10.6, 0.4, 7],
+  ['bow', -3.3, 6.1, 1], ['bow', -5.2, 12.4, 2], ['bow', -3, -5, 3], ['bow', -8.6, 1.9, 4], ['bow', 4.6, -5.6, 6], ['bow', 13.8, -5.6, 6],
 ];
 export const FOES = {
   wisp: { hp: 16, speed: 1.75, harm: 1, amber: 1, r: 0.45 },
@@ -191,14 +193,14 @@ export class Sim {
     for (const [, f] of aim) this.shots.push({ id: this.id++, x: h.x, z: h.z, tx: f.x, tz: f.z, foe: f, age: 0, crit: this.rnd() < p.crit * 0.15 });
   }
   moveShots(dt) {
-    const damage = (7 + this.wave * 1.1) * (1 + 0.35 * this.perks.power);
+    const arrow = (7 + this.wave * 1.1) * (1 + 0.35 * this.perks.power);
     this.shots = this.shots.filter((q) => {
-      if (q.foe.hp > 0) { q.tx = q.foe.x; q.tz = q.foe.z; }
+      const damage = q.power || arrow; if (q.foe.hp > 0) { q.tx = q.foe.x; q.tz = q.foe.z; }
       const dx = q.tx - q.x, dz = q.tz - q.z, d = Math.hypot(dx, dz), go = 17 * dt; q.age += dt; q.dx = dx / (d || 1); q.dz = dz / (d || 1);
       if (d > go + 0.25) { q.x += q.dx * go; q.z += q.dz * go; return q.age < 2; }
       this.emit('strike', { x: q.tx, z: q.tz, crit: q.crit, dx: q.dx, dz: q.dz });
       const amount = damage * (q.crit ? 3 : 1); if (q.foe.hp > 0) this.hit(q.foe, amount, false, q.crit);
-      if (this.perks.blast) { const r = 1.3 + 0.35 * this.perks.blast; this.emit('blast', { x: q.tx, z: q.tz, r }); for (const f of this.foes) if (f !== q.foe && this.seen(f) && Math.hypot(f.x - q.tx, f.z - q.tz) - FOES[f.kind].r < r) this.hit(f, amount * 0.5, false); }
+      if (this.perks.blast && !q.power) { const r = 1.3 + 0.35 * this.perks.blast; this.emit('blast', { x: q.tx, z: q.tz, r }); for (const f of this.foes) if (f !== q.foe && this.seen(f) && Math.hypot(f.x - q.tx, f.z - q.tz) - FOES[f.kind].r < r) this.hit(f, amount * 0.5, false); }
       return false;
     });
   }
@@ -239,6 +241,11 @@ export class Sim {
       if (s.kind === 'lens') { let far = -1; for (const f of this.foes) if (this.seen(f) && f.s > far && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range) { far = f.s; s.target = f; } if (s.target) this.hit(s.target, power * dt); continue; }
       if (s.kind === 'kiln' && this.choices) continue;      // the day stands still while an upgrade is being picked
       s.cool -= dt; if (s.cool > 0) continue;
+      if (s.kind === 'bow') {               // aims at whoever is closest to the lighthouse along its path
+        let best = null, left = 1e9; for (const f of this.foes) if (this.seen(f) && f.s > 0.5 && f.path.len - f.s < left && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range) { left = f.path.len - f.s; best = f; }
+        if (best) { s.cool = k.every; s.aim = Math.atan2(best.x - s.x, best.z - s.z); this.shots.push({ id: this.id++, x: s.x, z: s.z, tx: best.x, tz: best.z, foe: best, age: 0, crit: false, power, high: 2.6 }); this.emit('loose', { site: s }); }
+        continue;
+      }
       if (s.kind === 'kiln') { s.cool = k.every; this.drop(s.x + 1.7, s.z + 0.6, power); continue; }
       const near = this.foes.filter((f) => (s.kind === 'bell' ? f.hp > 0 : this.seen(f)) && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < range);
       if (!near.length) continue;

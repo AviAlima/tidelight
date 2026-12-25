@@ -32,7 +32,7 @@ export const music = (night, on) => {
 };
 const SOUNDS = {
   pick: (n) => { const f = 523 * 2 ** (SCALE[n % 5] / 12 + Math.min(2, Math.floor(n / 5))); tone(f, f * 1.01, 0.14, 0.13, 'triangle'); tone(f * 2, f * 2, 0.07, 0.04); }, pay: () => tone(420, 520, 0.05, 0.08, 'triangle'),
-  shot: () => { tone(520, 170, 0.13, 0.13, 'triangle'); hiss(0.07, 0.07, 3200); }, strike: () => { tone(210, 80, 0.09, 0.15); hiss(0.05, 0.08, 1500); }, blast: () => { tone(120, 40, 0.28, 0.2); hiss(0.2, 0.12, 700); },
+  shot: () => { tone(520, 170, 0.13, 0.13, 'triangle'); hiss(0.07, 0.07, 3200); }, loose: () => { tone(300, 120, 0.12, 0.06, 'triangle'); hiss(0.05, 0.03, 2200); }, strike: () => { tone(210, 80, 0.09, 0.15); hiss(0.05, 0.08, 1500); }, blast: () => { tone(120, 40, 0.28, 0.2); hiss(0.2, 0.12, 700); },
   die: (n) => { const f = 220 * 2 ** (SCALE[(n - 1) % 5] / 12 + Math.min(2, Math.floor((n - 1) / 5))); tone(f * 1.5, f, 0.16, 0.12, 'triangle'); hiss(0.12, 0.08, 900); },
   land: () => { tone(110, 38, 0.32, 0.4); hiss(0.18, 0.18, 500); }, combo: () => [0, 4, 7, 12, 16].forEach((k, i) => tone(523 * 2 ** (k / 12), 523 * 2 ** (k / 12), 0.22, 0.12, 'triangle', i * 0.05)), perk: () => [0, 7, 12, 19].forEach((k, i) => tone(392 * 2 ** (k / 12), 392 * 2 ** (k / 12), 0.4, 0.13, 'triangle', i * 0.08)),
   bell: () => { tone(523, 515, 1.1, 0.16); tone(1307, 1290, 0.5, 0.06); }, horn: () => { tone(92, 84, 0.8, 0.2, 'sawtooth'); },
