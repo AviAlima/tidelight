@@ -40,13 +40,25 @@ export const FOES = {
   hulk: { hp: 130, speed: 1.05, harm: 4, amber: 7, r: 0.95 },
   undertow: { hp: 520, speed: 0.62, harm: 12, amber: 45, r: 1.9 },
 };
+export const PERKS = {
+  power: { name: 'חץ כבד', text: 'חצי הענבר פוגעים חזק יותר ב-35%', max: 5 },
+  haste: { name: 'יד מהירה', text: 'השומר יורה מהר יותר ב-25%', max: 5 },
+  multi: { name: 'חץ נוסף', text: 'עוד חץ בכל ירייה, למטרה נוספת', max: 3 },
+  blast: { name: 'ענבר מתפוצץ', text: 'כל חץ פוגע גם במי שעומד ליד', max: 3 },
+  crit: { name: 'עין חדה', text: 'סיכוי של 15% לפגיעה משולשת', max: 4 },
+  reach: { name: 'פנס רחוק', text: 'טווח הירי גדל', max: 3 },
+  swift: { name: 'מגפיים קלים', text: 'השומר רץ מהר יותר ב-12%', max: 3 },
+  magnet: { name: 'מגנט ענבר', text: 'אוספים ענבר ממרחק גדול יותר', max: 3 },
+  spark: { name: 'הבזק מהיר', text: 'ההבזק נטען מהר יותר ב-20%', max: 3 },
+  mend: { name: 'תיקון המגדלור', text: 'המגדלור מקבל מיד 6 נקודות חיים', max: 99 },
+};
 export const waveConfig = (n) => {
   const list = [], add = (kind, count, start, gap) => { for (let i = 0; i < count; i++) list.push({ kind, t: start + i * gap }); };
   add('wisp', 6 + n * 4, 0, Math.max(0.35, 1.25 - n * 0.08));
   if (n >= 2) add('skitter', n * 3, 6, Math.max(0.3, 0.9 - n * 0.04));
   if (n >= 3) add('hulk', Math.ceil((n - 1) / 2), 8, 3.5);
   if (n % 5 === 0) add('undertow', n > LAST_WAVE ? 2 : 1, 12, 6);
-  return { list: list.sort((a, b) => a.t - b.t), hp: 1.22 ** (n - 1) };
+  return { list: list.sort((a, b) => a.t - b.t), hp: 1.28 ** (n - 1) };
 };
 
 export class Sim {
@@ -54,7 +66,8 @@ export class Sim {
     this.seed = seed >>> 0; this.time = 0; this.wave = 0; this.phase = 'day'; this.rest = 14;
     this.hero = { x: 2.5, z: 5, vx: 0, vz: 0, hp: 100, out: 0, zap: 0 };
     this.amber = 20; this.hp = this.maxHp = 20; this.flash = 0; this.kills = 0; this.score = 0; this.endless = false;
-    this.foes = []; this.drops = []; this.events = []; this.queue = []; this.id = 0;
+    this.combo = this.bestCombo = this.gathered = 0; this.lastKill = -9; this.perks = Object.fromEntries(Object.keys(PERKS).map((k) => [k, 0])); this.choices = null;
+    this.foes = []; this.shots = []; this.drops = []; this.events = []; this.queue = []; this.id = 0;
     this.sites = SITES.map(([kind, x, z, from]) => ({ kind, x, z, from, level: 0, paid: 0, cool: 0, target: null }));
   }
   rnd() { this.seed = (this.seed * 1664525 + 1013904223) >>> 0; return this.seed / 4294967296; }
@@ -65,24 +78,31 @@ export class Sim {
   drop(x, z, value) {
     const lumps = Math.min(value, 9);
     for (let i = 0; i < lumps; i++) { const a = this.rnd() * 6.28, r = this.rnd() * 1.1, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, k = Math.min(1, (RADIUS + 0.5) / Math.hypot(px, pz));    // washes ashore if it fell in the sea
-      this.drops.push({ id: this.id++, x: px * k, z: pz * k, value: Math.floor(value / lumps) + (i < value % lumps ? 1 : 0), age: 0 }); }
+      this.drops.push({ id: this.id++, ox: x, oz: z, x: px * k, z: pz * k, value: Math.floor(value / lumps) + (i < value % lumps ? 1 : 0), age: 0 }); }
   }
-  hit(foe, amount) {
+  hit(foe, amount, quiet = true, big = false) {
     if (foe.hp <= 0) return;
-    foe.hp -= amount; foe.hurt = 0.12;
-    if (foe.hp <= 0) { this.kills++; this.score += FOES[foe.kind].amber * 10; this.drop(foe.x, foe.z, FOES[foe.kind].amber); this.emit('die', { x: foe.x, z: foe.z, kind: foe.kind }); }
+    foe.hp -= amount; foe.hurt = 0.12; if (!quiet) this.emit('hurt', { x: foe.x, z: foe.z, amount: Math.round(amount), big, kind: foe.kind });
+    if (foe.hp <= 0) { this.kills++; this.score += FOES[foe.kind].amber * 10; this.drop(foe.x, foe.z, FOES[foe.kind].amber); this.emit('die', { x: foe.x, z: foe.z, kind: foe.kind, id: foe.id });
+      this.combo = this.time - this.lastKill < 2.4 ? this.combo + 1 : 1; this.lastKill = this.time; this.bestCombo = Math.max(this.bestCombo, this.combo);
+      if (this.combo % 10 === 0) { this.drop(this.hero.x, this.hero.z, 3); this.emit('combo', { n: this.combo }); } }
+  }
+  flashTime() { return FLASH_COOLDOWN * 0.8 ** this.perks.spark; }
+  choose(i) {
+    const key = this.choices?.[i]; if (!key) return; this.choices = null; this.perks[key]++;
+    if (key === 'mend') this.hp = Math.min(this.maxHp, this.hp + 6); this.emit('perk', { key });
   }
   useFlash() {
     if (this.flash > 0 || this.phase !== 'night') return false;
-    this.flash = FLASH_COOLDOWN; this.emit('flash');
-    for (const f of this.foes) { this.hit(f, 40 * (1 + this.wave * 0.18)); f.slow = 2.5; }
+    this.flash = this.flashTime(); this.emit('flash');
+    for (const f of this.foes) { this.hit(f, 40 * (1 + this.wave * 0.18), false, true); f.slow = 2.5; }
     return true;
   }
   step(dt, input = { x: 0, z: 0 }) {
     if (this.phase === 'won' || this.phase === 'lost') return;
     this.time += dt; this.flash = Math.max(0, this.flash - dt);
     if (this.phase === 'day') {
-      this.rest -= dt;
+      if (!this.choices) this.rest -= dt;
       if (this.rest <= 0) { this.wave++; this.phase = 'night'; this.clock = 0; const c = waveConfig(this.wave); this.queue = c.list; this.scale = c.hp; this.total = c.list.length; this.emit('night', { wave: this.wave }); }
     } else {
       this.clock += dt;
@@ -93,26 +113,43 @@ export class Sim {
       }
       if (!this.queue.length && !this.foes.length) this.dawn();
     }
-    this.moveHero(dt, input); this.moveFoes(dt); this.runSites(dt); this.collect(dt);
+    this.moveHero(dt, input); this.moveFoes(dt); this.moveShots(dt); this.runSites(dt); this.collect(dt);
     this.foes = this.foes.filter((f) => f.hp > 0);
   }
   dawn() {
     if (this.wave === LAST_WAVE && !this.endless) { this.phase = 'won'; this.score += this.hp * 50; this.emit('won'); return; }
-    this.phase = 'day'; this.rest = 12; this.hp = Math.min(this.maxHp, this.hp + 2); this.emit('dawn');
+    this.phase = 'day'; this.rest = 12; this.hp = Math.min(this.maxHp, this.hp + 2); this.combo = 0; this.emit('dawn');
+    const pool = Object.keys(PERKS).filter((k) => this.perks[k] < PERKS[k].max && (k !== 'mend' || this.hp < 15)); this.choices = [];
+    while (this.choices.length < 3) this.choices.push(pool.splice(Math.floor(this.rnd() * pool.length), 1)[0]);
   }
   goEndless() { this.endless = true; this.phase = 'night'; this.dawn(); }
   moveHero(dt, input) {
     const h = this.hero;
     if (h.out > 0) { h.out -= dt; h.vx = h.vz = 0; if (h.out <= 0) h.hp = 100; return; }
-    const m = Math.hypot(input.x, input.z), k = m > 1 ? 1 / m : 1, ease = 1 - Math.exp(-14 * dt);
-    h.vx += (input.x * k * 7.6 - h.vx) * ease; h.vz += (input.z * k * 7.6 - h.vz) * ease;
+    const m = Math.hypot(input.x, input.z), k = m > 1 ? 1 / m : 1, ease = 1 - Math.exp(-14 * dt), pace = 7.6 * (1 + 0.12 * this.perks.swift);
+    h.vx += (input.x * k * pace - h.vx) * ease; h.vz += (input.z * k * pace - h.vz) * ease;
     h.x += h.vx * dt; h.z += h.vz * dt; h.hp = Math.min(100, h.hp + 7 * dt);
     const out = (x, z, r) => { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { h.x = x + (h.x - x) / (d || 1) * r; h.z = z + (h.z - z) / (d || 1) * r; } };
     out(0, 0, 2.5);
     for (const s of this.sites) if (s.level) out(s.x, s.z, 0.75);
     const d = Math.hypot(h.x, h.z); if (d > RADIUS) { h.x *= RADIUS / d; h.z *= RADIUS / d; }
-    h.zap -= dt;
-    if (h.zap <= 0) { const f = this.nearest(h.x, h.z, 4.6); if (f) { h.zap = 0.42; this.hit(f, 6 + this.wave * 1.1); this.emit('zap', { x: f.x, z: f.z }); } }
+    h.zap -= dt; if (h.zap > 0) return;
+    const p = this.perks, reach = 5.6 + p.reach * 1.1, aim = this.foes.filter((f) => f.hp > 0 && f.s > 0.5).map((f) => [Math.hypot(f.x - h.x, f.z - h.z) - FOES[f.kind].r, f]).filter((q) => q[0] < reach).sort((a, b) => a[0] - b[0]).slice(0, 1 + p.multi);
+    if (!aim.length) return;
+    h.zap = 0.46 / (1 + 0.25 * p.haste); this.emit('shot', { x: aim[0][1].x, z: aim[0][1].z });
+    for (const [, f] of aim) this.shots.push({ id: this.id++, x: h.x, z: h.z, tx: f.x, tz: f.z, foe: f, age: 0, crit: this.rnd() < p.crit * 0.15 });
+  }
+  moveShots(dt) {
+    const damage = (7 + this.wave * 1.1) * (1 + 0.35 * this.perks.power);
+    this.shots = this.shots.filter((q) => {
+      if (q.foe.hp > 0) { q.tx = q.foe.x; q.tz = q.foe.z; }
+      const dx = q.tx - q.x, dz = q.tz - q.z, d = Math.hypot(dx, dz), go = 17 * dt; q.age += dt; q.dx = dx / (d || 1); q.dz = dz / (d || 1);
+      if (d > go + 0.25) { q.x += q.dx * go; q.z += q.dz * go; return q.age < 2; }
+      this.emit('strike', { x: q.tx, z: q.tz, crit: q.crit, dx: q.dx, dz: q.dz });
+      const amount = damage * (q.crit ? 3 : 1); if (q.foe.hp > 0) this.hit(q.foe, amount, false, q.crit);
+      if (this.perks.blast) { const r = 1.3 + 0.35 * this.perks.blast; this.emit('blast', { x: q.tx, z: q.tz, r }); for (const f of this.foes) if (f !== q.foe && f.hp > 0 && Math.hypot(f.x - q.tx, f.z - q.tz) - FOES[f.kind].r < r) this.hit(f, amount * 0.5, false); }
+      return false;
+    });
   }
   nearest(x, z, r) { let best = null, bd = r; for (const f of this.foes) { if (f.hp <= 0) continue; const d = Math.hypot(f.x - x, f.z - z) - FOES[f.kind].r; if (d < bd) { bd = d; best = f; } } return best; }
   moveFoes(dt) {
@@ -148,16 +185,16 @@ export class Sim {
       const near = this.foes.filter((f) => f.hp > 0 && Math.hypot(f.x - s.x, f.z - s.z) - FOES[f.kind].r < k.range[i]);
       if (!near.length) continue;
       s.cool = k.every; this.emit(s.kind, { x: s.x, z: s.z, r: k.range[i] });
-      for (const f of near) if (s.kind === 'bell') this.hit(f, k.power[i]); else { const heavy = f.kind === 'undertow' ? 0.15 : f.kind === 'hulk' ? 0.5 : 1; f.s = Math.max(0, f.s - k.power[i] * heavy); f.slow = 1.8; }
+      for (const f of near) if (s.kind === 'bell') this.hit(f, k.power[i], false); else { const heavy = f.kind === 'undertow' ? 0.15 : f.kind === 'hulk' ? 0.5 : 1; f.s = Math.max(0, f.s - k.power[i] * heavy); f.slow = 1.8; }
     }
   }
   collect(dt) {
-    const h = this.hero;
+    const h = this.hero, reach = 3.2 + this.perks.magnet * 1.2, all = this.phase === 'day';      // at dawn every last piece flies to the keeper
     this.drops = this.drops.filter((d) => {
-      d.age += dt; if (h.out > 0 || d.age < 0.3) return true;
+      d.age += dt; if (h.out > 0 || d.age < 0.42) return true;
       const dx = h.x - d.x, dz = h.z - d.z, l = Math.hypot(dx, dz);
-      if (l < 0.7) { this.amber += d.value; this.score += d.value; this.emit('pick', { x: d.x, z: d.z }); return false; }
-      if (l < 3.2) { const v = 13 * dt / l; d.x += dx * v; d.z += dz * v; }
+      if (l < 0.7) { this.amber += d.value; this.gathered += d.value; this.score += d.value; this.emit('pick', { x: d.x, z: d.z }); return false; }
+      if (l < reach || all) { const v = Math.min(l, (all ? 24 : 14) * dt) / l; d.x += dx * v; d.z += dz * v; }
       return true;
     });
   }
@@ -167,7 +204,7 @@ export class Sim {
 export class Bot {
   constructor(sim, { build = true, move = true } = {}) { Object.assign(this, { sim, build, move }); }
   input() {
-    const { sim } = this, h = sim.hero; if (!this.move) return { x: 0, z: 0 };
+    const { sim } = this, h = sim.hero; if (sim.choices) sim.choose(0); if (!this.move) return { x: 0, z: 0 };
     if (sim.phase === 'night' && sim.foes.length > 9) sim.useFlash();
     const go = (x, z, stop) => { const dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz); if (d < stop) return { x: 0, z: 0 };
       let ux = dx / d, uz = dz / d;

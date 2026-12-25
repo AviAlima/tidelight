@@ -29,3 +29,47 @@ body:not([data-screen=play]) :is(#hud,#hint,#night,#flash,#corner,#stick,#banner
 h1{font-size:clamp(56px,13vw,120px);line-height:1;margin:0;letter-spacing:-.03em;color:#ffcf70}h2{font-size:clamp(36px,8vw,64px);margin:0}
 .screen p{max-width:34em;margin:0}.sub{font-size:26px}.keys{font-size:15px;opacity:.8}
 .big{background:#ffc247;color:#2b1a05;font-size:24px;border-radius:16px;padding:14px 46px;margin:8px}.big:hover,.pill:hover{background:#ffd57d}.flat{background:none;text-decoration:underline;padding:12px}
+
+/* richer controls and a title screen that shows the island */
+.stat,#mid,#corner button{background:linear-gradient(#17465c,#0b2635);box-shadow:0 4px 0 #061822,inset 0 1px 0 #ffffff38;font-weight:800}
+#bar{height:9px;box-shadow:inset 0 1px 2px #0008}#fill{background:linear-gradient(#ffe08a,#ff9f1f)}
+.gem{background:linear-gradient(135deg,#ffe49a,#ffa51f 55%,#d96a00);box-shadow:0 0 12px #ffa51f88}.lamp{background:linear-gradient(#ffb199,#e4503c);box-shadow:0 0 12px #ff7d6388}
+.big,.pill{background:linear-gradient(#ffdf82,#ffab1f);box-shadow:0 5px 0 #a85a08,0 12px 28px #0007,inset 0 2px 0 #fff8;font-weight:800;text-shadow:0 1px 0 #fff6}
+.big:active,.pill:active{translate:0 3px;box-shadow:0 2px 0 #a85a08,inset 0 2px 0 #fff8}.big:hover,.pill:hover{background:linear-gradient(#ffe89c,#ffb636)}
+#flash{box-shadow:0 0 0 4px #0b2635,0 6px 0 4px #061822;font-weight:800}#flash:not(.wait){box-shadow:0 0 0 4px #0b2635,0 6px 0 4px #061822,0 0 34px #ffb92899}
+#flash::before{background:radial-gradient(circle at 50% 25%,#ffe89c,#ffab1f 75%)}
+#hint{background:#0b2635e6;box-shadow:0 4px 0 #061822;border-radius:16px}
+#banner{font-weight:900;text-shadow:0 4px 0 #0b2635,0 0 22px #0b2635}
+#vignette{box-shadow:none}
+#title{justify-content:space-between;padding:calc(env(safe-area-inset-top) + 7vh) 24px calc(env(safe-area-inset-bottom) + 5vh);background:linear-gradient(#071a2766,#0000 34%,#0000 52%,#06161fe0 82%)}
+#title h1{font-weight:900;font-size:clamp(68px,17vw,132px);background:linear-gradient(#fff3c4 15%,#ffc247 60%,#f08a1c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #5c2c0a) drop-shadow(0 10px 26px #0009)}
+.sub{font-weight:800;font-size:28px;text-shadow:0 2px 10px #000a}.foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+#paused,#result{background:#071a27b8}.ph{display:none}
+@media (pointer:coarse){.ph{display:inline}.pc,#flash small{display:none}}
+@media (max-width:600px){#hint{bottom:calc(env(safe-area-inset-bottom) + 140px);max-width:calc(100vw - 32px)}}
+
+/* second pass: icons, cards, combo, markers */
+.stat i,#flash i{display:grid;place-items:center}.stat svg{width:28px;height:28px;filter:drop-shadow(0 2px 0 #0006)}
+.stat{padding:0 12px 0 16px;font-size:24px}#hud{gap:9px}
+#corner{direction:ltr}#corner button{display:grid;place-items:center}#corner svg{width:22px;height:22px}#mute.off{text-decoration:none}#mute.off .waves{display:none}
+#flash{width:96px;height:96px;gap:0;justify-items:center}#flash svg{width:46px;height:46px;display:block}#flash span{font-size:16px;line-height:1}#flash.wait svg{opacity:.5}
+#flash.ready{animation:beat 1.1s infinite}@keyframes beat{50%{scale:1.07}}
+#perks{position:fixed;left:14px;top:calc(env(safe-area-inset-top) + 76px);display:grid;gap:6px;pointer-events:none}
+#perks i{position:relative;width:38px;height:38px;border-radius:12px;background:#0b2635e0;display:grid;place-items:center;box-shadow:0 3px 0 #061822}#perks svg{width:24px;height:24px}#perks b{position:absolute;right:-5px;bottom:-5px;background:#ffc23d;color:#3a2002;border-radius:9px;min-width:18px;font:800 13px/18px Rubik,sans-serif;text-align:center}
+#numbers,#marks{position:fixed;inset:0;overflow:hidden;pointer-events:none;direction:ltr}
+#numbers b{position:absolute;font:900 21px/1 Rubik,system-ui,sans-serif;color:#fff;-webkit-text-stroke:5px #0b2635;paint-order:stroke fill;translate:-50% -50%;animation:num .65s cubic-bezier(.2,.9,.4,1) forwards}#numbers .big{font-size:36px;color:#ffc23d;-webkit-text-stroke-width:7px}
+@keyframes num{0%{transform:scale(.4)}22%{transform:translateY(-16px) scale(1.25)}60%{opacity:1}100%{transform:translateY(-46px) scale(.9);opacity:0}}
+#marks div{position:absolute;translate:-50% -50%;width:46px;height:46px;display:none;place-items:center}#marks .on{display:grid;animation:beat .8s infinite}#marks svg{grid-area:1/1;width:46px;height:46px;fill:#f0573f;stroke:#0b2635;stroke-width:2}#marks b{grid-area:1/1;font:900 15px Rubik,sans-serif;color:#fff}
+#hurt,#low{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 110px 20px #ff3b1f}
+#boss{position:fixed;top:calc(env(safe-area-inset-top) + 74px);left:66px;right:66px;max-width:420px;margin:auto;text-align:center;display:none;pointer-events:none}#boss.on{display:block}#boss b{font-weight:900;font-size:19px;text-shadow:0 2px 0 #0b2635,0 0 10px #0b2635}#boss div{height:16px;border-radius:9px;background:#061822;padding:3px;box-shadow:0 3px 0 #0005}#boss i{display:block;height:100%;border-radius:6px;background:linear-gradient(#a6dcff,#3d7be0);transition:width .15s}
+#combo{position:fixed;right:18px;top:34%;text-align:center;opacity:0;scale:.6;transition:.18s;pointer-events:none}#combo.on{opacity:1;scale:1}#combo b{display:block;font:900 54px/1 Rubik,sans-serif;color:#ffc23d;-webkit-text-stroke:8px #0b2635;paint-order:stroke fill;direction:ltr}#combo span{font-weight:800;text-shadow:0 2px 0 #0b2635}#combo div{height:6px;border-radius:3px;background:#0b2635;overflow:hidden}#combotime{display:block;height:100%;background:#ffc23d}
+#banner{top:25%;padding:0 20px}#banner.on{animation:slam .4s cubic-bezier(.2,1.6,.4,1)}@keyframes slam{from{scale:1.7}}
+#night:disabled{display:none}
+#choose{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#061822c4;padding:20px;z-index:3}#choose.on{display:flex}#choose h2{font-size:34px;font-weight:900;text-shadow:0 3px 0 #061822}
+#cards{display:flex;gap:16px;width:min(100%,820px)}#cards button{flex:1;display:grid;justify-items:center;align-content:start;gap:8px;padding:20px 14px;border-radius:22px;background:linear-gradient(#1f5a74,#0f3246);box-shadow:0 6px 0 #061822,inset 0 0 0 3px #ffc23d,inset 0 3px 0 3px #fff3;animation:deal .45s var(--d) cubic-bezier(.2,1.4,.4,1) backwards}@keyframes deal{from{transform:translateY(90px) rotate(4deg);opacity:0}}
+#cards button:active{translate:0 4px}#cards span{width:76px;height:76px;border-radius:50%;background:radial-gradient(#ffffff40,#0b2635);display:grid;place-items:center}#cards strong{font-size:22px;font-weight:900}#cards small{font-size:16px;line-height:1.35;font-weight:500}#cards em{display:flex;gap:5px}#cards u{width:12px;height:12px;border-radius:4px;background:#061822}#cards .has{background:#ffc23d}#cards .new{background:#fff;box-shadow:0 0 8px #fff}
+#rstats{display:flex;gap:12px}#rstats div{background:#0b2635;border-radius:16px;padding:12px 18px;min-width:88px}#rstats b{display:block;font-size:30px;font-weight:900;color:#ffc23d}
+body:not([data-screen=play]) :is(#perks,#boss,#combo,#numbers,#marks,#choose,#low){visibility:hidden}
+@media (max-width:600px){#cards{flex-direction:column;gap:14px}#cards button{grid-template-columns:76px 1fr;column-gap:14px;row-gap:3px;justify-items:start;text-align:start;padding:14px 16px}#cards span{grid-row:1/4}.stat{padding:0 9px 0 12px;font-size:21px;gap:6px}.stat svg{width:25px;height:25px}}
+@media (prefers-reduced-motion:reduce){#flash.ready,#marks .on,#banner.on,#cards button{animation:none}}
+#marks b{position:relative;z-index:1;text-shadow:0 1px 3px #0b2635}#numbers b{font-size:19px}

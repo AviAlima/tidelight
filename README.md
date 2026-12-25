@@ -8,6 +8,9 @@ Collect the amber they drop, stand still beside a circle to build there, and kee
 - **Bell:** a wave that hits everything around it.
 - **Foghorn:** pushes creatures back down the path and slows them.
 - **Kiln:** makes amber through the night.
+- **Arrows:** the keeper shoots glowing amber arrows at whatever comes near.
+- **Upgrades:** after each night, pick one of three (`PERKS` in `js/sim.js`).
+- **Streaks:** kills in quick succession build a streak; every tenth pays bonus amber.
 - **Flash:** the lighthouse itself hits everything on the island, then recharges.
 
 ## Controls
@@ -27,7 +30,11 @@ No build step, nothing to install. `?bot` lets a scripted player play.
 | `js/sim.js` | All the rules, with no rendering. Difficulty lives in `waveConfig`, `FOES` and `KINDS`. |
 | `js/main.js` | Loop, input, island, effects and screens |
 | `js/models.js` | Characters and buildings |
-| `js/audio.js` | Synthesised sound |
+| `js/world.js` | Ground, sea, plants and weather |
+| `js/gfx.js` | Materials, environment light and bloom |
+| `js/fx.js` | Particles, shockwaves and damage numbers |
+| `js/icons.js` | Drawn icons |
+| `js/audio.js` | Synthesised sound and music |
 
 `npm run balance` plays whole games with scripted players: standing still or never building should lose, building should win.
 
